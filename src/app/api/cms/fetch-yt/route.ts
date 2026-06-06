@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Artist not found on YouTube Music' }, { status: 404 });
     }
 
-    return NextResponse.json({ data });
+    return NextResponse.json({ data: { ...data, extractedId } });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || 'Failed to fetch' }, { status: 500 });
   }

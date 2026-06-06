@@ -23,6 +23,7 @@ export default function ReleaseCard({ release }: { release: Release }) {
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [desc, setDesc] = useState<string | null>(release.description || null)
+  const [tracks, setTracks] = useState<{title: string, length: string}[] | null>(null)
   const [isLoadingDesc, setIsLoadingDesc] = useState(false)
 
   useEffect(() => {
@@ -64,6 +65,9 @@ export default function ReleaseCard({ release }: { release: Release }) {
               setDesc(data.description)
             } else {
               setDesc("No description available for this release.")
+            }
+            if (data && data.tracks) {
+              setTracks(data.tracks)
             }
           } else {
              setDesc("No description available for this release.")
@@ -116,7 +120,25 @@ export default function ReleaseCard({ release }: { release: Release }) {
               <p className={styles.modalYear}>Released: {new Date(release.releaseDate).getFullYear()}</p>
             )}
             <div className={styles.modalDesc}>
-              {isLoadingDesc ? "Loading description..." : (desc || "No description available for this release.")}
+              {isLoadingDesc ? (
+                <div style={{ opacity: 0.5, fontStyle: 'italic' }}>Loading details...</div>
+              ) : tracks && tracks.length > 0 ? (
+                <div className={styles.tracklist}>
+                  <div style={{fontWeight: 'bold', marginBottom: '0.5rem'}}>Tracklist</div>
+                  <ol style={{ paddingLeft: '1.2rem', margin: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                    {tracks.map((t, i) => (
+                      <li key={i}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(128,128,128,0.2)', paddingBottom: '0.2rem' }}>
+                          <span>{t.title}</span>
+                          {t.length && <span style={{ opacity: 0.6, fontSize: '0.9em' }}>{t.length}</span>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : (
+                desc
+              )}
             </div>
             {href !== '#' && (
               <a href={href} target="_blank" rel="noopener noreferrer" className={styles.modalPlayButton}>

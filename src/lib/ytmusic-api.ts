@@ -307,7 +307,23 @@ async function searchArtist(query: string): Promise<YTArtist | null> {
 
 export async function fetchYTMusicArtist(slug: string, name: string): Promise<YTArtist | null> {
   try {
-    const id = YTMUSIC_MAPPING[slug] || name
+    let id = YTMUSIC_MAPPING[slug] || name
+
+    // If a full URL is provided, try to extract the ID
+    const channelMatch = id.match(/channel\/(UC[\w-]+)/);
+    if (channelMatch) {
+      id = channelMatch[1];
+    } else {
+      const playlistMatch = id.match(/list=(PL[\w-]+|OL[\w-]+|VL[\w-]+)/);
+      if (playlistMatch) {
+        id = playlistMatch[1];
+      } else {
+        const handleMatch = id.match(/@([\w.-]+)/);
+        if (handleMatch) {
+          id = `@${handleMatch[1]}`;
+        }
+      }
+    }
 
     const isChannel = id.startsWith('UC')
     const isPlaylist =
@@ -353,7 +369,27 @@ export async function fetchYTMusicRelease(
       data?.header?.musicDetailHeaderRenderer?.description?.runs
         ?.map((r: any) => r.text)
         .join('') || ''
-    return { description, raw: data }
+
+    const tab: any[] =
+      data?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content
+        ?.sectionListRenderer?.contents || []
+
+    const tracks: any[] = []
+    for (const section of tab) {
+      const shelf = section?.musicShelfRenderer
+      if (!shelf) continue
+      for (const item of shelf.contents || []) {
+        const r = item?.musicResponsiveListItemRenderer
+        if (!r) continue
+        const title: string =
+          r?.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.text || ''
+        const length: string =
+          r?.fixedColumns?.[0]?.musicResponsiveListItemFixedColumnRenderer?.text?.runs?.[0]?.text || ''
+        if (title) tracks.push({ title, length })
+      }
+    }
+
+    return { description, tracks, raw: data }
   } catch (error) {
     console.error('fetchYTMusicRelease error:', error)
     return null

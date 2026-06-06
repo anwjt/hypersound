@@ -153,21 +153,14 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
       // Extract the ID from the URL exactly like the route does so we can save it
       let extractedId = ytUrl.trim();
       const channelMatch = extractedId.match(/channel\/(UC[\w-]+)/);
-      if (channelMatch) {
-        extractedId = channelMatch[1];
-      } else {
-        const playlistMatch = extractedId.match(/list=(PL[\w-]+|OL[\w-]+|VL[\w-]+)/);
-        if (playlistMatch) {
-          extractedId = playlistMatch[1];
-        }
-      }
-
+      const yt = json.data;
+      
       setFormData(prev => ({
         ...prev,
-        name: ytData.name || prev.name,
-        description: ytData.description || prev.description,
-        image: ytData.thumbnails?.[ytData.thumbnails.length - 1]?.url || prev.image,
-        ytChannelId: extractedId, // Save the ID!
+        ytChannelId: yt.extractedId || ytUrl,
+        name: yt.name || prev.name,
+        description: yt.description || prev.description,
+        image: yt.thumbnails?.[yt.thumbnails.length - 1]?.url || prev.image,
       }));
       setYtUrl('');
       setAlertInfo({ title: 'Fetch Successful!', desc: 'Data has been populated into the form. Review and save.' });
