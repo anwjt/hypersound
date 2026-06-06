@@ -191,7 +191,7 @@ export default async function ArtistPage({ params }: PageProps) {
       url: mr.url || null, // Will need to handle `url` in ReleaseCard
     }))
     
-    const manualIds = new Set(manualFormatted.map(m => m.id));
+    const manualIds = new Set(manualFormatted.map((m: any) => m.id));
     releases = [...manualFormatted, ...releases.filter(r => !manualIds.has(r.id))];
   }
 
