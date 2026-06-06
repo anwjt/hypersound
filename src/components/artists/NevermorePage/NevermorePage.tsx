@@ -69,18 +69,7 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
           {releases.length > 0 ? (
             <div className={styles.releasesGrid}>
               {releases.map((r) => (
-                <div key={r.id} className={styles.releaseCard}>
-                  {r.coverArt ? (
-                    <Image src={r.coverArt} alt={r.title} width={400} height={225} className={styles.releaseCover} />
-                  ) : (
-                    <div className={styles.cassettePlaceholder}><Disc3 size={32} /></div>
-                  )}
-                  <p className={styles.releaseType}>{r.type}</p>
-                  <p className={styles.releaseTitle}>{r.title}</p>
-                  {r.releaseDate && (
-                    <p className={styles.releaseDate}>{new Date(r.releaseDate).getFullYear()}</p>
-                  )}
-                </div>
+                <ReleaseCard key={r.id} release={r} />
               ))}
             </div>
           ) : (
@@ -91,4 +80,3 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
     </div>
   )
 }
-

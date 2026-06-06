@@ -90,7 +90,7 @@ export default async function DiscoverPage({ params }: PageProps) {
           </h1>
           <p className={styles.description}>
             {fallbackMode 
-              ? 'We couldn\\'t find exact matches for your search, but here are some of the most popular sounds shaping the future of music.' 
+              ? "We couldn't find exact matches for your search, but here are some of the most popular sounds shaping the future of music." 
               : `Explore the best ${keywords.join(' ').toLowerCase()} on HyperSound Space. Listen and discover fresh sounds from our top-tier artists.`}
           </p>
         </div>

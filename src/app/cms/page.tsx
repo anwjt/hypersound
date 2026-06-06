@@ -18,7 +18,7 @@ import SettingsEditor from '@/components/cms/SettingsEditor';
 export default function CMSDashboard() {
   const [artists, setArtists] = useState<any[]>([]);
   const [labels, setLabels] = useState<any[]>([]);
-  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label', data: any} | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings', data: any} | null>(null);
   const [loading, setLoading] = useState(true);
   const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
 

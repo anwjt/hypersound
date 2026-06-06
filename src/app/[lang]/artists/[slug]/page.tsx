@@ -154,6 +154,11 @@ export default async function ArtistPage({ params }: PageProps) {
       playlistId: track.playlistId || null,
       browseId: track.browseId || null,
     }))
+
+    // Filter out hidden releases
+    if (artistData.hiddenReleases && Array.isArray(artistData.hiddenReleases)) {
+      releases = releases.filter(r => !artistData.hiddenReleases.includes(r.id))
+    }
   }
 
   // Merge manual releases (if any) at the top

@@ -37,6 +37,7 @@ interface ArtistData {
   ytChannelId?: string;
   platformLinks?: PlatformLink[];
   manualReleases?: ManualRelease[];
+  hiddenReleases?: string[];
   updatedAt?: string;
 }
 
@@ -58,8 +59,12 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
     style: artist.style || '',
     ytChannelId: artist.ytChannelId || '',
     platformLinks: artist.platformLinks?.length ? artist.platformLinks : [...DEFAULT_PLATFORMS],
-    manualReleases: artist.manualReleases || []
+    manualReleases: artist.manualReleases || [],
+    hiddenReleases: artist.hiddenReleases || []
   });
+
+  const [ytReleases, setYtReleases] = useState<any[]>([]);
+  const [fetchingReleases, setFetchingReleases] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -171,6 +176,60 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
     } finally {
       setFetching(false);
     }
+  };
+
+  const handleFetchReleases = async () => {
+    if (!formData.ytChannelId && !formData.name) {
+      setError('Please provide a YT Channel ID or Artist Name to fetch releases.');
+      return;
+    }
+    setFetchingReleases(true);
+    setError('');
+    try {
+      const res = await fetch('/api/cms/fetch-yt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: formData.ytChannelId || formData.name })
+      });
+      if (!res.ok) throw new Error('Failed to fetch from YouTube');
+      const data = await res.json();
+      
+      const ytData = data.data;
+      const songs = ytData.songs?.results || [];
+      const singles = (ytData as any).singles?.results || [];
+      const albums = ytData.albums?.results || [];
+      
+      const combined = [
+        ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
+        ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
+        ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
+      ];
+      
+      const formattedReleases = combined.map((track: any) => ({
+        id: track.videoId || track.browseId || track.title,
+        title: track.title,
+        type: track._category === 'Song' ? (track.album?.name || 'Single') : track.type || track._category,
+        category: track._category,
+        releaseDate: track.year || '',
+        coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
+      }));
+      setYtReleases(formattedReleases);
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch releases.');
+    } finally {
+      setFetchingReleases(false);
+    }
+  };
+
+  const toggleReleaseVisibility = (id: string) => {
+    setFormData(prev => {
+      const hidden = prev.hiddenReleases || [];
+      if (hidden.includes(id)) {
+        return { ...prev, hiddenReleases: hidden.filter(hId => hId !== id) };
+      } else {
+        return { ...prev, hiddenReleases: [...hidden, id] };
+      }
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -416,6 +475,46 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
               </div>
             )}
           </div>
+        </div>
+
+        <div className="space-y-4 pt-4 border-t">
+          <div className="flex items-center justify-between">
+            <Label className="text-base">YouTube Releases Visibility</Label>
+            <Button type="button" variant="outline" size="sm" onClick={handleFetchReleases} disabled={fetchingReleases}>
+              {fetchingReleases ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Search className="w-4 h-4 mr-2" />} 
+              Fetch Releases
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Fetch the latest releases from YouTube and choose which ones to show on the profile. Unchecked items will be hidden.</p>
+
+          {ytReleases.length > 0 && (
+            <div className="border rounded-md divide-y overflow-hidden max-h-96 overflow-y-auto bg-card">
+              {ytReleases.map((release) => {
+                const isHidden = (formData.hiddenReleases || []).includes(release.id);
+                return (
+                  <div key={release.id} className="flex items-center p-3 hover:bg-accent/50 transition-colors">
+                    <input 
+                      type="checkbox" 
+                      className="w-4 h-4 mr-4 rounded border-gray-300 accent-primary"
+                      checked={!isHidden}
+                      onChange={() => toggleReleaseVisibility(release.id)}
+                    />
+                    {release.coverArt ? (
+                      <img src={release.coverArt} alt="" className="w-10 h-10 object-cover rounded mr-4" />
+                    ) : (
+                      <div className="w-10 h-10 bg-muted rounded mr-4 flex items-center justify-center">
+                        <span className="text-[10px] text-muted-foreground">No art</span>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{release.title}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase">{release.category} {release.releaseDate && `• ${release.releaseDate}`}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between pt-6 border-t">
