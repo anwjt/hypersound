@@ -21,7 +21,7 @@ export default function ArtistSeoBio({ artist, className }: ArtistSeoBioProps) {
         ประวัติของ {artist.name} คือใคร?
       </h2>
       <p style={{ fontSize: '1.1rem', lineHeight: '1.6', marginBottom: '1.5rem', color: 'var(--text-secondary)' }}>
-        <strong>{artist.name}</strong> {artist.fullName ? `(${artist.fullName})` : ''} เป็นศิลปินและโปรดิวเซอร์แนว {artist.style || 'อิเล็กทรอนิกส์'} ชาวไทย สังกัดค่าย {artist.label || 'HyperSound Space'} 
+        <strong>{artist.name}</strong> {artist.fullName ? `(${artist.fullName})` : ''} เป็นศิลปินและโปรดิวเซอร์แนว {artist.style || 'อิเล็กทรอนิกส์'}  สังกัดค่าย {artist.label || 'HyperSound Space'} 
         มีผลงานล่าสุดในปี {currentYear} สามารถติดตามผลงานเพลงและอัปเดตใหม่ๆ ได้ที่นี่
       </p>
       
