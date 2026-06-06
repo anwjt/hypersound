@@ -11,6 +11,7 @@ interface Release {
   id: string
   title: string
   type: string
+  category?: string
   releaseDate?: Date | null
   coverArt?: string | null
   videoId?: string | null
