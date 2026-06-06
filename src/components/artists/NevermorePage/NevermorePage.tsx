@@ -4,6 +4,7 @@ import { getLabelSlug } from '@/lib/artists'
 import Image from 'next/image'
 import { ArrowLeft, Disc3 } from 'lucide-react'
 import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
+import ArtistSeoBio from '@/components/artists/ArtistSeoBio'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
 import styles from './nevermore.module.css'
 
@@ -50,8 +51,7 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
               <span key={tag} className={styles.styleTag}>{tag}</span>
             ))}
           </div>
-          <p className={styles.description}>{artist.description}</p>
-          <PlatformLinks links={(artist as any).platformLinks} />
+          <ArtistSeoBio artist={artist as any} /><PlatformLinks links={(artist as any).platformLinks} />
         </div>
 
         <div className={styles.divider} />

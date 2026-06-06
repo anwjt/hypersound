@@ -195,6 +195,9 @@ export default async function ArtistPage({ params }: PageProps) {
     releases = [...manualFormatted, ...releases.filter(r => !manualIds.has(r.id))];
   }
 
+  const sameAsLinks = artist.platformLinks?.map((l: any) => l.url).filter(Boolean) || [];
+  const genreArray = artist.style ? artist.style.split(',').map((s: string) => s.trim()) : [];
+
   // Generate JSON-LD for Artist
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -203,6 +206,9 @@ export default async function ArtistPage({ params }: PageProps) {
     description: artist.bio || artist.description,
     image: artist.image,
     url: `https://hypersound.space/artists/${artist.slug}`,
+    genre: genreArray,
+    sameAs: sameAsLinks,
+    dateModified: artistData.updatedAt || new Date().toISOString(),
     memberOf: {
       '@type': 'Organization',
       name: artist.label

@@ -2,6 +2,7 @@ import '../globals.css'
 import type { Metadata, Viewport } from 'next'
 import PlatformMarqueeWrapper from '@/components/PlatformMarquee/PlatformMarqueeWrapper'
 import Tracker from '@/components/Tracker'
+import { Analytics } from '@vercel/analytics/react'
 
 export const metadata: Metadata = {
   title: {
@@ -59,6 +60,7 @@ export default async function RootLayout({
         <Tracker />
         {children}
         <PlatformMarqueeWrapper />
+        <Analytics />
       </body>
     </html>
   )

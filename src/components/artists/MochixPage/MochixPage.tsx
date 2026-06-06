@@ -4,6 +4,7 @@ import { getLabelSlug } from '@/lib/artists'
 import Image from 'next/image'
 import { ArrowLeft, Disc3 } from 'lucide-react'
 import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
+import ArtistSeoBio from '@/components/artists/ArtistSeoBio'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
 import styles from './mochix.module.css'
 
@@ -58,8 +59,7 @@ export default function MochixPage({ artist, releases, dict }: { artist: Artist;
 
         <div className={styles.content}>
           <div className={styles.contentMain}>
-            <p className={styles.description}>{artist.description}</p>
-            {artist.bio && <p className={styles.bio}>{artist.bio}</p>}
+            <ArtistSeoBio artist={artist as any} />
           </div>
         </div>
 

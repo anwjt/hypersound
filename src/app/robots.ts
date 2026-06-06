@@ -2,11 +2,17 @@ import { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: '*',
-      allow: '/',
-      disallow: ['/cms', '/api/'],
-    },
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/cms', '/api/'],
+      },
+      {
+        userAgent: 'Google-Extended',
+        allow: '/',
+      }
+    ],
     sitemap: 'https://hypersound.space/sitemap.xml',
   }
 }
