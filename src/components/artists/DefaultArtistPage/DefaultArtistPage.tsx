@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
 import styles from './default.module.css'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 
 interface Artist {
   id: string; slug: string; name: string; fullName: string
@@ -23,8 +24,14 @@ export default function DefaultArtistPage({ artist, releases, dict }: { artist: 
     <div className={styles.page}>
       {/* Nav */}
       <nav className={styles.nav}>
-        <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict.nav.back}</Link>
-        <span className={styles.navLabel}>{artist.label}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
+          <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict?.nav?.back || "Back"}</Link>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <span className={styles.navLabel}>{artist.label}</span>
+          <LanguageSwitcher />
+        </div>
       </nav>
 
       <main className={styles.main}>

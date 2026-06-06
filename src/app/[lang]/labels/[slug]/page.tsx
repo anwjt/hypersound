@@ -197,8 +197,7 @@ export default async function LabelPage({ params }: PageProps) {
           <span>{dict.nav.backToHome}</span>
         </Link>
         <div className={styles.brand} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Disc3 size={18} />
-          <span>Hypersound Space</span>
+          <img src="/hypersound-wh-logo.png" alt="Hypersound Logo" style={{ height: '28px', width: 'auto' }} />
           <div style={{ marginLeft: '12px' }}><LanguageSwitcher /></div>
         </div>
       </header>

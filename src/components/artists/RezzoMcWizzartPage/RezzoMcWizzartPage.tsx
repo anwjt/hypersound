@@ -1,3 +1,4 @@
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher';
 import Link from 'next/link'
 import { getLabelSlug } from '@/lib/artists'
 import Image from 'next/image'
@@ -28,8 +29,14 @@ export default function RezzoMcWizzartPage({ artist, releases, dict }: { artist:
       <div className={styles.vhsStripe} />
 
       <nav className={styles.nav}>
-        <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> Back</Link>
-        <span className={styles.navBrand}>DRXAMCORE LAB</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
+          <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict?.nav?.back || "Back"}</Link>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <span className={styles.navLabel}>{artist.label}</span>
+          <LanguageSwitcher />
+        </div>
       </nav>
 
       <main className={styles.main}>
@@ -84,3 +91,4 @@ export default function RezzoMcWizzartPage({ artist, releases, dict }: { artist:
     </div>
   )
 }
+

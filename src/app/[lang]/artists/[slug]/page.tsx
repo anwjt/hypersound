@@ -220,9 +220,6 @@ export default async function ArtistPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="absolute top-4 right-4 z-50">
-        <LanguageSwitcher />
-      </div>
       {ContentComponent}
     </>
   )

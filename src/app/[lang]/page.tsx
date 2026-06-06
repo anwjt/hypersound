@@ -96,11 +96,10 @@ export default async function HomePage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* Fixed top bar */}
+      {/* --- Top Navigation --- */}
       <header className={styles.topBar}>
-        <div className={styles.topBarBrand}>
-          <Disc3 className={styles.brandIcon} size={18} />
-          <span>{siteSettings.siteName}</span>
+        <div className={styles.topBarBrand} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <img src="/hypersound-wh-logo.png" alt="Hypersound Logo" style={{ height: '32px', width: 'auto' }} />
         </div>
         <div className={styles.topBarRight}>
           <span className={styles.topBarMeta}>{siteSettings.estYear}</span>

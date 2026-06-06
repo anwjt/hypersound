@@ -211,3 +211,5 @@
   .hero { padding: var(--s-7) var(--s-4) var(--s-6); }
   .releasesSection { padding: var(--s-4); }
 }
+
+.page { --logo-filter: invert(1); }
