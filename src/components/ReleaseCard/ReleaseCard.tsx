@@ -104,7 +104,6 @@ export default function ReleaseCard({ release }: { release: Release }) {
                 alt={release.title} 
                 fill
                 className={styles.modalImage} 
-                unoptimized
               />
             ) : (
               <div className={styles.modalImagePlaceholder}><Disc3 size={64} /></div>

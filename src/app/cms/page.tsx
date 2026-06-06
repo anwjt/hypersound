@@ -4,14 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { collection, getDocs } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
-import { signOut } from 'firebase/auth';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import ArtistEditor from '@/components/cms/ArtistEditor';
 import LabelEditor from '@/components/cms/LabelEditor';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, LogOut, CheckCircle2, Home, Settings } from 'lucide-react';
+import { Plus, LogOut, CheckCircle2, Home, Settings, Loader2 } from 'lucide-react';
 import Overview from '@/components/cms/Overview';
 import SettingsEditor from '@/components/cms/SettingsEditor';
 
@@ -21,6 +22,8 @@ export default function CMSDashboard() {
   const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings', data: any} | null>(null);
   const [loading, setLoading] = useState(true);
   const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const router = useRouter();
 
   const fetchData = async () => {
     setLoading(true);
@@ -82,10 +85,21 @@ export default function CMSDashboard() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        router.push('/cms/login');
+      } else {
+        setAuthChecked(true);
+        fetchData();
+      }
+    });
+    return () => unsubscribe();
+  }, [router]);
 
-  const handleLogout = () => signOut(auth);
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/cms/login');
+  };
 
   const handleCreateNewArtist = () => {
     setSelectedEntity({ type: 'artist', data: { slug: '', name: '', style: '', label: '', description: '' } });
@@ -94,6 +108,17 @@ export default function CMSDashboard() {
   const handleCreateNewLabel = () => {
     setSelectedEntity({ type: 'label', data: { slug: '', name: '', description: '' } });
   };
+
+  if (!authChecked) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-background text-foreground">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p>Verifying Access...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-full flex flex-col bg-background text-foreground overflow-hidden font-sans">
