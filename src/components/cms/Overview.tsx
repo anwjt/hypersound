@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Disc3, Music, Activity, BarChart2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { collection, getDocs, query, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import AnalyticsChart from './AnalyticsChart';
@@ -25,8 +27,9 @@ export default function Overview({ artists, labels }: OverviewProps) {
 
   const [pageViews, setPageViews] = useState<any[]>([]);
   const [chartData, setChartData] = useState<{ date: string; views: number }[]>([]);
-  const [topPages, setTopPages] = useState<{ path: string; count: number }[]>([]);
+  const [topPages, setTopPages] = useState<{ path: string; count: number; views: any[] }[]>([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
+  const [selectedPageDetails, setSelectedPageDetails] = useState<{ path: string; count: number; views: any[] } | null>(null);
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -38,7 +41,7 @@ export default function Overview({ artists, labels }: OverviewProps) {
 
         // Group by Date for Chart (Last 7 days logic approximation or all-time grouped by day)
         const grouped: Record<string, number> = {};
-        const pageCounts: Record<string, number> = {};
+        const pageCounts: Record<string, any[]> = {};
 
         views.forEach(v => {
           if (v.createdAt) {
@@ -46,7 +49,8 @@ export default function Overview({ artists, labels }: OverviewProps) {
             grouped[dateStr] = (grouped[dateStr] || 0) + 1;
           }
           if (v.path) {
-            pageCounts[v.path] = (pageCounts[v.path] || 0) + 1;
+            if (!pageCounts[v.path]) pageCounts[v.path] = [];
+            pageCounts[v.path].push(v);
           }
         });
 
@@ -60,7 +64,7 @@ export default function Overview({ artists, labels }: OverviewProps) {
 
         // Sort Top Pages
         const sortedTopPages = Object.keys(pageCounts)
-          .map(path => ({ path, count: pageCounts[path] }))
+          .map(path => ({ path, views: pageCounts[path], count: pageCounts[path].length }))
           .sort((a, b) => b.count - a.count)
           .slice(0, 5); // top 5
         setTopPages(sortedTopPages);
@@ -149,8 +153,9 @@ export default function Overview({ artists, labels }: OverviewProps) {
                 {topPages.map((page, i) => (
                   <div key={i} className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0">
                     <p className="text-sm font-medium leading-none truncate max-w-[200px]" title={page.path}>{page.path}</p>
-                    <div className="text-sm font-bold text-muted-foreground">
-                      {page.count} views
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-muted-foreground">{page.count} views</span>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedPageDetails(page)} className="h-7 text-xs px-2">Explain</Button>
                     </div>
                   </div>
                 ))}
@@ -188,6 +193,52 @@ export default function Overview({ artists, labels }: OverviewProps) {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!selectedPageDetails} onOpenChange={(open) => !open && setSelectedPageDetails(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col bg-background text-foreground">
+          <DialogHeader>
+            <DialogTitle>Visitor Details: {selectedPageDetails?.path}</DialogTitle>
+            <DialogDescription>
+              Detailed breakdown of the {selectedPageDetails?.count} visitors to this page.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto border rounded-md">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-muted text-muted-foreground sticky top-0">
+                <tr>
+                  <th className="px-4 py-2 font-medium border-b">Time</th>
+                  <th className="px-4 py-2 font-medium border-b">IP Address</th>
+                  <th className="px-4 py-2 font-medium border-b">Location</th>
+                  <th className="px-4 py-2 font-medium border-b">ISP</th>
+                  <th className="px-4 py-2 font-medium border-b">Device Info</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {selectedPageDetails?.views.map((v, i) => (
+                  <tr key={i} className="hover:bg-accent/50">
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      {v.createdAt ? new Date(v.createdAt).toLocaleString() : 'Unknown'}
+                    </td>
+                    <td className="px-4 py-2">{v.ip || 'Unknown'}</td>
+                    <td className="px-4 py-2">
+                      {v.geoData?.city ? `${v.geoData.city}, ` : ''}{v.geoData?.country || 'Unknown'}
+                    </td>
+                    <td className="px-4 py-2 truncate max-w-[200px]" title={v.geoData?.isp}>
+                      {v.geoData?.isp || 'Unknown'}
+                    </td>
+                    <td className="px-4 py-2 truncate max-w-[150px]" title={v.userAgent}>
+                      {v.geoData?.mobile ? '📱 Mobile' : '💻 Desktop'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setSelectedPageDetails(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
