@@ -1,0 +1,267 @@
+import { notFound } from 'next/navigation'
+import Link from 'next/link'
+import { ChevronLeft, Disc3 } from 'lucide-react'
+import { LABEL_ROSTER } from '@/lib/artists'
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import ArtistCard from '@/components/ArtistCard/ArtistCard'
+import { Monsieur_La_Doulaise } from 'next/font/google'
+import styles from './label.module.css'
+import { generateAvatar } from '@/lib/utils'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
+import { getDictionary } from '@/dictionaries/getDictionary'
+import type { Locale } from '@/i18n'
+
+const mrDoulaise = Monsieur_La_Doulaise({ weight: '400', subsets: ['latin'] })
+
+export const dynamic = 'force-dynamic'
+
+const LABEL_MAP: Record<string, { name: string; mood: string; color: string; desc: string }> = {
+  'asap-label': {
+    name: 'ASAP LABEL',
+    mood: 'neon',
+    color: '#FF4D9E',
+    desc: 'The frontier of hyper-pop, modern K-Pop, and vibrant future sounds.'
+  },
+  'drxamcore-lab': {
+    name: 'DRXAMCORE LAB',
+    mood: 'dark',
+    color: '#C800FF',
+    desc: 'Underground phonk, raw jersey club, and unfiltered energy.'
+  },
+  'unseen-records': {
+    name: 'UN:SEEN RECORDS',
+    mood: 'classified',
+    color: '#00E5FF',
+    desc: 'Anonymous, cryptic, and experimental electronic soundscapes.'
+  },
+  'hypersound-cn-labels': {
+    name: 'HypeSound CN Labels',
+    mood: 'cinematic',
+    color: '#FF3D00',
+    desc: 'Bridging traditional compositions with grand cinematic OST productions.'
+  },
+  'm3an-division': {
+    name: 'M3AN division · ASAP LABEL',
+    mood: 'elegant',
+    color: '#C8A84B',
+    desc: 'Elegant modern pop blending traditional strings with contemporary production.'
+  },
+  'kagi-division': {
+    name: 'Kagi Division · ASAP LABEL',
+    mood: 'cyber',
+    color: '#00FF6E',
+    desc: 'Electronic perfection bridging human emotion and machine precision.'
+  }
+}
+
+type PageProps = { params: Promise<{ slug: string, lang: string }> }
+
+export async function generateMetadata({ params }: PageProps) {
+  const { slug, lang } = await params
+  const label = LABEL_MAP[slug]
+  if (!label) return { title: 'Label Not Found' }
+
+  return {
+    title: `${label.name} | HyperSound Space`,
+    description: label.desc,
+    openGraph: {
+      title: `${label.name} | HyperSound Space`,
+      description: label.desc,
+    },
+    twitter: {
+      card: 'summary',
+      title: `${label.name} | HyperSound Space`,
+      description: label.desc,
+    },
+    alternates: {
+      languages: {
+        'en': `/en/labels/${slug}`,
+        'th': `/th/labels/${slug}`,
+        'zh': `/zh/labels/${slug}`,
+        'ko': `/ko/labels/${slug}`
+      }
+    }
+  }
+}
+
+export default async function LabelPage({ params }: PageProps) {
+  const { slug, lang } = await params
+  const dict = await getDictionary(lang as Locale)
+  let labelData = LABEL_MAP[slug]
+
+  if (!labelData) {
+    try {
+      const labelDoc = await getDoc(doc(db, 'labels', slug));
+      if (labelDoc.exists()) {
+        const data = labelDoc.data();
+        labelData = {
+          name: data.name,
+          desc: data.description,
+          mood: 'blank',
+          color: '#333333'
+        };
+      }
+    } catch (err) {
+      console.error('Failed to fetch dynamic label:', err);
+    }
+  }
+
+  if (!labelData) {
+    notFound()
+  }
+
+  // Find roster artists for this label
+  let rosterArtistsForLabel = LABEL_ROSTER.filter(a => a.label === labelData.name || a.label.includes(labelData.name.split(' ')[0])).map(a => ({
+    slug: a.slug,
+    name: a.name,
+    label: a.label,
+    style: a.style,
+    image: a.image as string | null,
+    ytChannelId: undefined as string | undefined
+  }))
+
+  try {
+    const querySnapshot = await getDocs(collection(db, 'artists'))
+    const dbArtists: any[] = []
+    querySnapshot.forEach((doc) => {
+      dbArtists.push({ slug: doc.id, ...doc.data() })
+    })
+    
+    // Merge DB artists with ROSTER if found
+    const mergedArtists = rosterArtistsForLabel.map(rosterArtist => {
+      const dbMatch = dbArtists.find(dbA => dbA.slug === rosterArtist.slug)
+      return dbMatch || rosterArtist
+    })
+
+    // Append new artists that are in DB but not in ROSTER (if they belong to this label)
+    dbArtists.forEach(dbA => {
+      if (!mergedArtists.find(a => a.slug === dbA.slug)) {
+        if (dbA.label === labelData.name || (dbA.label && dbA.label.includes(labelData.name.split(' ')[0]))) {
+          mergedArtists.push(dbA)
+        }
+      }
+    })
+
+    rosterArtistsForLabel = mergedArtists;
+  } catch (err) {
+    console.error('Failed to fetch from Firebase:', err)
+  }
+
+  // Fallback to fetch YT Music images sequentially/parallelly just like ArtistGrid
+  const { fetchYTMusicArtist, isYTImageValid } = await import('@/lib/ytmusic')
+  const artistsWithImages = await Promise.all(
+    rosterArtistsForLabel.map(async (artist) => {
+      const hasExternalImage = artist.image?.startsWith('https://')
+      if (!hasExternalImage) {
+        const query = artist.ytChannelId || artist.name;
+        const ytArtist = artist.ytChannelId 
+          ? await fetchYTMusicArtist('_custom', query)
+          : await fetchYTMusicArtist(artist.slug, query);
+          
+        const bestImage = ytArtist?.thumbnails?.length 
+            ? ytArtist.thumbnails[ytArtist.thumbnails.length - 1].url 
+            : null
+        if (isYTImageValid(bestImage)) {
+          return { ...artist, image: bestImage! }
+        } else {
+          return { ...artist, image: generateAvatar(artist.name) }
+        }
+      }
+      return artist
+    })
+  )
+
+  // Generate JSON-LD for Label/Organization
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: labelData.name,
+    description: labelData.desc,
+    url: `https://hypersound.space/labels/${slug}`,
+    parentOrganization: {
+      '@type': 'Organization',
+      name: 'Hypersound Music'
+    }
+  }
+
+  return (
+    <div className={styles.page} data-mood={labelData.mood} style={{ '--theme-color': labelData.color } as any}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <header className={styles.header}>
+        <Link href="/" className={styles.backLink}>
+          <ChevronLeft size={20} />
+          <span>{dict.nav.backToHome}</span>
+        </Link>
+        <div className={styles.brand} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Disc3 size={18} />
+          <span>Hypersound Space</span>
+          <div style={{ marginLeft: '12px' }}><LanguageSwitcher /></div>
+        </div>
+      </header>
+
+      <main className={styles.main}>
+        {slug === 'drxamcore-lab' && (
+          <>
+            <div className={styles.scanlines} />
+            <div className={styles.noise} />
+            <div className={styles.vhsStripe} />
+          </>
+        )}
+        {slug === 'hypersound-cn-labels' && (
+          <>
+            <div className={styles.inkBg} />
+            <div className={styles.decoChar}>音</div>
+            <div className={styles.inkReveal} />
+          </>
+        )}
+        <div className={styles.hero}>
+          <div className={styles.heroEyebrow}>RECORD LABEL</div>
+          {slug === 'hypersound-cn-labels' ? (
+            <div className={styles.cnTitleWrap}>
+              <h1 className={styles.cnTitleChinese}>幻音</h1>
+              <h2 className={styles.cnTitleRoman}>HypeSound CN Labels</h2>
+            </div>
+          ) : slug === 'drxamcore-lab' ? (
+            <h1 className={styles.glitchTitle} data-text={labelData.name}>
+              {labelData.name}
+            </h1>
+          ) : slug === 'unseen-records' ? (
+            <h1 className={styles.unseenTitleWrap}>
+              <span className={`${styles.unseenTitle} ${mrDoulaise.className}`}>
+                un:seen
+              </span>
+              <span className={styles.unseenRecords}>RECORDS</span>
+            </h1>
+          ) : (
+            <h1 className={styles.title}>{labelData.name}</h1>
+          )}
+          <p className={styles.description}>{labelData.desc}</p>
+        </div>
+
+        <section className={styles.rosterSection}>
+          <div className={styles.sectionHeader}>
+            <span className={styles.sectionTitle}>Roster</span>
+            <span className={styles.sectionCount}>{artistsWithImages.length} Artists</span>
+          </div>
+          
+          <div className={styles.grid}>
+            {artistsWithImages.map((artist) => (
+              <ArtistCard
+                key={artist.slug}
+                slug={artist.slug}
+                name={artist.name}
+                label={artist.label}
+                style={artist.style}
+                image={artist.image as string | null}
+              />
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}

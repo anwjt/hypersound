@@ -1,0 +1,91 @@
+import Link from 'next/link'
+import { getLabelSlug } from '@/lib/artists'
+import Image from 'next/image'
+import { ArrowLeft } from 'lucide-react'
+import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
+import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
+import styles from './unseen.module.css'
+
+interface Artist {
+  id: string; slug: string; name: string; fullName: string
+  label: string; description: string; bio?: string | null
+  image?: string | null; style: string
+}
+interface Release {
+  id: string; title: string; type: string; category?: string
+  description?: string | null; releaseDate?: Date | null
+  coverArt?: string | null; videoId?: string | null
+  playlistId?: string | null; browseId?: string | null
+}
+
+export default function UnseenPage({ artist, releases, dict }: { artist: Artist; releases: Release[]; dict?: any }) {
+  return (
+    <div className={styles.page}>
+      <div className={styles.grid} />
+      <div className={styles.scanline} />
+
+      <nav className={styles.nav}>
+        <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> Back</Link>
+        <span className={styles.navRight}>UN:SEEN RECORDS</span>
+      </nav>
+
+      <main className={styles.main}>
+        <div className={styles.hero}>
+          {artist.image && (
+            <div className={styles.heroBg}>
+              <Image src={artist.image} alt="blur" fill style={{ objectFit: 'cover', objectPosition: 'center' }} className={styles.heroBgImage} priority />
+              <div className={styles.heroOverlay} />
+            </div>
+          )}
+          <div className={styles.heroContent}>
+            <p className={styles.heroTop}>ACCESS LEVEL: PUBLIC // IDENTITY: UNKNOWN</p>
+            <div className={styles.artistNameWrap}>
+              <h1 className={styles.artistName}>{artist.name}</h1>
+              <div className={styles.artistNameShadow}>{artist.name}</div>
+            </div>
+            <Link href={`/labels/${getLabelSlug(artist.label)}`} className={styles.labelBadge} style={{textDecoration: "none"}}>{artist.label}</Link>
+            <p className={styles.description}>{artist.description}</p>
+          <PlatformLinks links={(artist as any).platformLinks} />
+        </div>
+        </div>
+
+        {artist.bio && (
+          <section className={styles.bioSection}>
+            <p className={styles.sectionLabel}>PROFILE DATA</p>
+            <div className={styles.bioCard} data-prefix="[CLASSIFIED]">
+              {artist.bio}
+            </div>
+          </section>
+        )}
+
+                <section className={styles.releasesSection}>
+          {releases.filter(r => r.category === 'Song').length > 0 && (
+            <>
+              <p className={styles.sectionTitle}>Latest Tracks</p>
+              <div className={styles.releasesGrid}>
+                {releases.filter(r => r.category === 'Song').map((r) => (
+                  <ReleaseCard key={r.id} release={r} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {releases.filter(r => r.category === 'Album' || r.category === 'Single').length > 0 && (
+            <>
+              <p className={styles.sectionTitle} style={{ marginTop: '3rem' }}>Albums & Singles</p>
+              <div className={styles.releasesGrid}>
+                {releases.filter(r => r.category === 'Album' || r.category === 'Single').map((r) => (
+                  <ReleaseCard key={r.id} release={r} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {releases.length === 0 && (
+            <div className={styles.emptyState}>Coming soon...</div>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}

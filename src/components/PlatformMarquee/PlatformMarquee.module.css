@@ -1,0 +1,70 @@
+.marqueeContainer {
+  width: 100%;
+  overflow: hidden;
+  background: #080808;
+  padding: 1.5rem 0;
+  display: flex;
+  position: relative;
+  z-index: 50;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.marqueeContent {
+  display: flex;
+  width: max-content;
+  animation: scroll 30s linear infinite;
+}
+
+.marqueeContent:hover {
+  animation-play-state: paused;
+}
+
+.marqueeGroup {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4rem;
+  padding-right: 4rem; /* Match gap for seamless loop */
+  flex-shrink: 0;
+}
+
+.platformIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.4;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  cursor: pointer;
+}
+
+.platformIcon:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.iconImg {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1); /* Ensure they are fully white if not already */
+}
+
+@keyframes scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 768px) {
+  .iconImg {
+    height: 18px;
+  }
+  .marqueeGroup {
+    gap: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}

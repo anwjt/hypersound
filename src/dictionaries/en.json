@@ -1,0 +1,21 @@
+{
+  "home": {
+    "heroTitle": "Redefining the Sound of Tomorrow.",
+    "heroDesc": "Hypersound Music is a global collective of independent labels shaping the future of pop, electronic, and underground music. From K-Pop to Phonk, from human emotion to artificial precision.",
+    "roster": "Roster",
+    "artists": "Artists",
+    "recordLabels": "Record Labels",
+    "divisions": "Divisions",
+    "scrollToExplore": "SCROLL TO EXPLORE"
+  },
+  "nav": {
+    "backToHome": "Back to Home",
+    "back": "Back"
+  },
+  "artist": {
+    "latestTracks": "Latest Tracks",
+    "albumsAndSingles": "Albums & Singles",
+    "latestRelease": "LATEST RELEASE",
+    "fullDiscography": "FULL DISCOGRAPHY ON YOUTUBE MUSIC"
+  }
+}

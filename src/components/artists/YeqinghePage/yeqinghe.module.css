@@ -1,0 +1,331 @@
+/* yeqinghe.module.css — Chinese Cinematic OST Theme */
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  background: #050304;
+  color: #f5ede0;
+  font-family: 'Noto Serif SC', 'Playfair Display', serif;
+  overflow: hidden;
+}
+
+/* Ink wash atmospheric background */
+.inkBg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 40%, rgba(139, 0, 0, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 70%, rgba(80, 0, 0, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 10%, rgba(255, 215, 0, 0.03) 0%, transparent 60%);
+}
+
+/* Large decorative Chinese character */
+.decoChar {
+  position: fixed;
+  right: -5%;
+  top: 10%;
+  font-size: clamp(20rem, 40vw, 45rem);
+  font-family: 'Noto Serif SC', serif;
+  color: rgba(139, 0, 0, 0.04);
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+  z-index: 0;
+  font-weight: 700;
+}
+
+/* Ink drop reveal overlay */
+.inkReveal {
+  position: fixed;
+  inset: 0;
+  background: #050304;
+  z-index: 200;
+  pointer-events: none;
+  animation: inkDrop 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  transform-origin: center;
+}
+
+@keyframes inkDrop {
+  0% { clip-path: circle(0% at 50% 50%); opacity: 1; }
+  70% { clip-path: circle(70% at 50% 50%); opacity: 1; }
+  100% { clip-path: circle(150% at 50% 50%); opacity: 0; pointer-events: none; }
+}
+
+/* Hero */
+.hero {
+  padding: var(--s-8) var(--s-6) var(--s-9);
+  border-bottom: 2px solid #8B0000;
+}
+
+.heroTag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #8B0000;
+  margin-bottom: var(--s-4);
+}
+
+/* Nav */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 1.5rem 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 100;
+  background: linear-gradient(to bottom, rgba(5, 3, 4, 0.95), transparent);
+}
+
+.backBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  color: rgba(255, 215, 0, 0.6);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  transition: all 300ms ease;
+  text-decoration: none;
+}
+
+.backBtn:hover {
+  background: rgba(255, 215, 0, 0.06);
+  border-color: rgba(255, 215, 0, 0.4);
+}
+
+.navLabel {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.45em;
+  color: rgba(255, 215, 0, 0.2);
+  text-transform: uppercase;
+}
+
+/* Main */
+.main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 7rem 4rem 4rem;
+  max-width: 900px;
+}
+
+.heroTag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.5em;
+  color: rgba(255, 215, 0, 0.25);
+  text-transform: uppercase;
+  margin-bottom: 3rem;
+}
+
+.artistNameBlock {
+  margin-bottom: 2.5rem;
+}
+
+.artistNameChinese {
+  font-size: clamp(3.5rem, 12vw, 9rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #f5ede0;
+  display: block;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 0 60px rgba(139, 0, 0, 0.3);
+}
+
+.artistNameRoman {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1rem, 3vw, 1.8rem);
+  font-weight: 300;
+  font-style: italic;
+  color: rgba(255, 215, 0, 0.5);
+  letter-spacing: 0.15em;
+  display: block;
+}
+
+/* Horizontal red line accent */
+.redAccent {
+  width: 60px;
+  height: 2px;
+  background: #8B0000;
+  margin: 1.5rem 0;
+}
+
+.labelBadge {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.4em;
+  color: rgba(255, 215, 0, 0.35);
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  padding: 0.4rem 1rem;
+  border-left: 2px solid #8B0000;
+}
+
+.description {
+  max-width: 480px;
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: rgba(245, 237, 224, 0.4);
+  font-style: italic;
+  font-weight: 300;
+}
+
+/* Bio section */
+.bioSection {
+  padding: 5rem 4rem;
+  max-width: 850px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.sectionTitleChinese {
+  font-size: 1.2rem;
+  color: rgba(139, 0, 0, 0.5);
+  font-weight: 700;
+}
+
+.sectionTitleEn {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.5em;
+  color: rgba(255, 215, 0, 0.2);
+  text-transform: uppercase;
+}
+
+.bioCard {
+  border-left: 1px solid rgba(139, 0, 0, 0.3);
+  padding: 1.5rem 2.5rem;
+  font-size: 0.95rem;
+  line-height: 2;
+  color: rgba(245, 237, 224, 0.45);
+  font-style: italic;
+  font-weight: 300;
+  position: relative;
+}
+
+.bioCard::before {
+  content: '"';
+  position: absolute;
+  top: -0.5rem;
+  left: 1.5rem;
+  font-size: 4rem;
+  color: rgba(139, 0, 0, 0.2);
+  font-family: 'Playfair Display', serif;
+  line-height: 1;
+}
+
+/* Releases */
+.releasesSection {
+  padding: 2rem 4rem 6rem;
+  max-width: 1000px;
+}
+
+.releasesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2rem;
+}
+
+.releaseCard {
+  position: relative;
+  background: rgba(139, 0, 0, 0.03);
+  border: 1px solid rgba(139, 0, 0, 0.15);
+  overflow: hidden;
+  transition: all 400ms ease;
+}
+
+.releaseCard:hover {
+  border-color: rgba(139, 0, 0, 0.35);
+  box-shadow: 0 0 30px rgba(139, 0, 0, 0.08), 0 0 60px rgba(255, 215, 0, 0.03);
+}
+
+.releaseCoverPlaceholder {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: linear-gradient(
+    135deg,
+    rgba(139, 0, 0, 0.06) 0%,
+    rgba(5, 3, 4, 0.8) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.releaseCoverPlaceholder::before {
+  content: '月';
+  position: absolute;
+  font-size: 8rem;
+  font-family: 'Noto Serif SC', serif;
+  color: rgba(139, 0, 0, 0.08);
+  font-weight: 700;
+}
+
+.releaseInfo {
+  padding: 1.2rem 1.5rem;
+  border-top: 1px solid rgba(139, 0, 0, 0.12);
+}
+
+.releaseType {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.4em;
+  color: #8B0000;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.releaseTitle {
+  font-size: 1rem;
+  font-weight: 300;
+  color: rgba(245, 237, 224, 0.8);
+  margin-bottom: 0.3rem;
+  font-style: italic;
+}
+
+.releaseDate {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  color: rgba(255, 215, 0, 0.2);
+}
+
+.emptyState {
+  font-style: italic;
+  color: rgba(245, 237, 224, 0.2);
+  font-size: 0.9rem;
+  padding: 2rem 0;
+}
+
+@media (max-width: 768px) {
+  .hero { padding: 5rem 1.5rem 3rem; }
+  .bioSection, .releasesSection { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .decoChar { right: -20%; font-size: 30rem; }
+}

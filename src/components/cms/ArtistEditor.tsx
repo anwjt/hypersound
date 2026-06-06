@@ -1,0 +1,474 @@
+'use client';
+
+import React, { useState } from 'react';
+import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Plus, Trash2, Search, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { LABEL_ROSTER } from '@/lib/artists';
+
+interface PlatformLink {
+  platform: string;
+  url: string;
+}
+
+export interface ManualRelease {
+  id: string;
+  title: string;
+  category: 'Single' | 'EP' | 'Album';
+  releaseDate: string;
+  coverUrl: string;
+  url: string;
+}
+
+interface ArtistData {
+  slug: string;
+  name: string;
+  fullName: string;
+  label: string;
+  description: string;
+  bio?: string;
+  image?: string;
+  style: string;
+  ytChannelId?: string;
+  platformLinks?: PlatformLink[];
+  manualReleases?: ManualRelease[];
+  updatedAt?: string;
+}
+
+const DEFAULT_PLATFORMS = [
+  { platform: 'YouTube', url: '' },
+  { platform: 'Spotify', url: '' },
+  { platform: 'Apple Music', url: '' }
+];
+
+export default function ArtistEditor({ artist, labels = [], styles = [], onSaved, onCancel }: { artist: ArtistData, labels?: any[], styles?: string[], onSaved: () => void, onCancel: () => void }) {
+  const [formData, setFormData] = useState<ArtistData>({
+    slug: artist.slug || '',
+    name: artist.name || '',
+    fullName: artist.fullName || '',
+    label: artist.label || '',
+    description: artist.description || '',
+    bio: artist.bio || '',
+    image: artist.image || '',
+    style: artist.style || '',
+    ytChannelId: artist.ytChannelId || '',
+    platformLinks: artist.platformLinks?.length ? artist.platformLinks : [...DEFAULT_PLATFORMS],
+    manualReleases: artist.manualReleases || []
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [ytUrl, setYtUrl] = useState('');
+  const [error, setError] = useState('');
+  const [isNewStyle, setIsNewStyle] = useState(!styles.includes(artist.style) && !!artist.style);
+  
+  // Custom dialog states
+  const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const isDefaultArtist = LABEL_ROSTER.some(a => a.slug === artist.slug);
+  const isExistingArtist = !!artist.slug;
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handlePlatformChange = (index: number, field: 'platform' | 'url', value: string) => {
+    setFormData(prev => {
+      const links = [...(prev.platformLinks || [])];
+      links[index] = { ...links[index], [field]: value };
+      return { ...prev, platformLinks: links };
+    });
+  };
+
+  const addPlatform = () => {
+    setFormData(prev => ({
+      ...prev,
+      platformLinks: [...(prev.platformLinks || []), { platform: '', url: '' }]
+    }));
+  };
+
+  const removePlatform = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      platformLinks: (prev.platformLinks || []).filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleReleaseChange = (index: number, field: keyof ManualRelease, value: string) => {
+    setFormData(prev => {
+      const releases = [...(prev.manualReleases || [])];
+      releases[index] = { ...releases[index], [field]: value };
+      return { ...prev, manualReleases: releases };
+    });
+  };
+
+  const addRelease = () => {
+    setFormData(prev => ({
+      ...prev,
+      manualReleases: [...(prev.manualReleases || []), { 
+        id: Math.random().toString(36).substring(7), 
+        title: '', 
+        category: 'Single', 
+        releaseDate: new Date().toISOString().split('T')[0], 
+        coverUrl: '', 
+        url: '' 
+      }]
+    }));
+  };
+
+  const removeRelease = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      manualReleases: (prev.manualReleases || []).filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleFetchYT = async () => {
+    if (!ytUrl) return;
+    setFetching(true);
+    setError('');
+    try {
+      const res = await fetch('/api/cms/fetch-yt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: ytUrl })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      
+      const ytData = json.data;
+      
+      // Extract the ID from the URL exactly like the route does so we can save it
+      let extractedId = ytUrl.trim();
+      const channelMatch = extractedId.match(/channel\/(UC[\w-]+)/);
+      if (channelMatch) {
+        extractedId = channelMatch[1];
+      } else {
+        const playlistMatch = extractedId.match(/list=(PL[\w-]+|OL[\w-]+|VL[\w-]+)/);
+        if (playlistMatch) {
+          extractedId = playlistMatch[1];
+        }
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        name: ytData.name || prev.name,
+        description: ytData.description || prev.description,
+        image: ytData.thumbnails?.[ytData.thumbnails.length - 1]?.url || prev.image,
+        ytChannelId: extractedId, // Save the ID!
+      }));
+      setYtUrl('');
+      setAlertInfo({ title: 'Fetch Successful!', desc: 'Data has been populated into the form. Review and save.' });
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch from YouTube.');
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.slug) {
+      setError('Slug is required.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    
+    try {
+      const payload = {
+        ...formData,
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, 'artists', formData.slug), payload, { merge: true });
+      onSaved();
+    } catch (err: any) {
+      setError(err.message || 'Failed to save artist data.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setConfirmDelete(false);
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteDoc(doc(db, 'artists', artist.slug));
+      onSaved();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete artist.');
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6 space-y-8">
+      <div className="flex items-center justify-between border-b pb-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">{artist.name ? `Editing: ${artist.name}` : 'New Artist'}</h2>
+          <p className="text-sm text-muted-foreground mt-1">Manage artist profile details, streaming links, and database metadata.</p>
+        </div>
+      </div>
+
+      {error && <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-md border border-destructive/20">{error}</div>}
+      
+      {/* YT Fetcher */}
+      <div className="bg-accent/50 p-4 rounded-lg border flex flex-col gap-3">
+        <Label className="text-sm font-semibold">Auto-fill from YouTube Music</Label>
+        <div className="flex gap-2">
+          <Input 
+            placeholder="Paste YouTube Music Channel URL or Artist ID" 
+            value={ytUrl} 
+            onChange={(e) => setYtUrl(e.target.value)}
+            className="bg-background"
+          />
+          <Button type="button" variant="secondary" onClick={handleFetchYT} disabled={fetching || !ytUrl}>
+            {fetching ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Search className="w-4 h-4 mr-2" />}
+            Fetch Data
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">This will overwrite the Artist Name, Description, and Image fields below.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Unique Slug</Label>
+            <Input name="slug" value={formData.slug} onChange={handleChange} required placeholder="e.g. mochix" disabled={!!artist.slug} />
+            <p className="text-[10px] text-muted-foreground">Used in the URL. Cannot be changed once created.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Artist Name</Label>
+            <Input name="name" value={formData.name} onChange={handleChange} required />
+          </div>
+          <div className="space-y-2">
+            <Label>Full Name / Title</Label>
+            <Input name="fullName" value={formData.fullName} onChange={handleChange} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Label</Label>
+            <select 
+              name="label" 
+              value={formData.label} 
+              onChange={(e) => setFormData(p => ({...p, label: e.target.value}))} 
+              required 
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="" disabled>Select a Label</option>
+              {labels.map(l => (
+                <option key={l.slug} value={l.name}>{l.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label>Style</Label>
+            {!isNewStyle ? (
+              <div className="flex gap-2">
+                <select 
+                  name="style" 
+                  value={styles.includes(formData.style) ? formData.style : ""} 
+                  onChange={(e) => setFormData(p => ({...p, style: e.target.value}))} 
+                  required={!isNewStyle}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="" disabled>Select a Style</option>
+                  {styles.map(s => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <Button type="button" variant="outline" onClick={() => setIsNewStyle(true)}>New</Button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input name="style" value={formData.style} onChange={handleChange} required placeholder="e.g. K-Pop, Dark Phonk" />
+                <Button type="button" variant="outline" onClick={() => setIsNewStyle(false)}>Cancel</Button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Image URL</Label>
+          <Input name="image" value={formData.image} onChange={handleChange} placeholder="https://..." />
+        </div>
+
+        <div className="space-y-2">
+          <Label>YouTube Music ID (Auto-filled by Fetch)</Label>
+          <Input name="ytChannelId" value={formData.ytChannelId} onChange={handleChange} placeholder="UC... or PL..." />
+          <p className="text-[10px] text-muted-foreground">Used to fetch the correct songs and albums for this artist.</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Short Description</Label>
+          <Textarea name="description" value={formData.description} onChange={handleChange} rows={3} required />
+          <p className="text-[10px] text-muted-foreground">Displayed on the homepage and top of the artist profile.</p>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Full Bio</Label>
+          <Textarea name="bio" value={formData.bio} onChange={handleChange} rows={6} />
+          <p className="text-[10px] text-muted-foreground">Displayed further down the artist profile page.</p>
+        </div>
+
+        <div className="space-y-4 pt-4 border-t">
+          <div className="flex items-center justify-between">
+            <Label className="text-base">Streaming Platforms</Label>
+            <Button type="button" variant="outline" size="sm" onClick={addPlatform}>
+              <Plus className="w-4 h-4 mr-2" /> Add Platform
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Enter platform name exactly as it sounds (e.g. "YouTube", "Apple Music", "TikTok"). Leave URL empty to hide.</p>
+          
+          <div className="space-y-3">
+            {formData.platformLinks?.map((link, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <Input 
+                  value={link.platform} 
+                  onChange={(e) => handlePlatformChange(i, 'platform', e.target.value)} 
+                  placeholder="Platform Name"
+                  className="w-1/3"
+                />
+                <Input 
+                  type="url" 
+                  value={link.url} 
+                  onChange={(e) => handlePlatformChange(i, 'url', e.target.value)} 
+                  placeholder="URL (https://...)"
+                  className="flex-1"
+                />
+                <Button type="button" variant="ghost" size="icon" onClick={() => removePlatform(i)} className="text-muted-foreground hover:text-destructive shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4 pt-4 border-t">
+          <div className="flex items-center justify-between">
+            <Label className="text-base">Manual Releases</Label>
+            <Button type="button" variant="outline" size="sm" onClick={addRelease}>
+              <Plus className="w-4 h-4 mr-2" /> Add Release
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Add singles, EPs, or albums that should appear on the artist profile. These will be shown alongside YouTube releases.</p>
+          
+          <div className="space-y-4">
+            {formData.manualReleases?.map((release, i) => (
+              <div key={release.id || i} className="p-4 bg-accent/30 rounded-lg border space-y-3 relative">
+                <Button type="button" variant="ghost" size="icon" onClick={() => removeRelease(i)} className="absolute top-2 right-2 text-muted-foreground hover:text-destructive h-6 w-6">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+                
+                <div className="grid grid-cols-2 gap-3 pr-8">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Title</Label>
+                    <Input value={release.title} onChange={(e) => handleReleaseChange(i, 'title', e.target.value)} placeholder="Song/Album Title" required />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Category</Label>
+                    <select 
+                      value={release.category} 
+                      onChange={(e) => handleReleaseChange(i, 'category', e.target.value)} 
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                    >
+                      <option value="Single">Single</option>
+                      <option value="EP">EP</option>
+                      <option value="Album">Album</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Release Date</Label>
+                    <Input type="date" value={release.releaseDate} onChange={(e) => handleReleaseChange(i, 'releaseDate', e.target.value)} required />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Link (Spotify, YouTube, etc)</Label>
+                    <Input type="url" value={release.url} onChange={(e) => handleReleaseChange(i, 'url', e.target.value)} placeholder="https://..." />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs">Cover Art URL</Label>
+                  <Input type="url" value={release.coverUrl} onChange={(e) => handleReleaseChange(i, 'coverUrl', e.target.value)} placeholder="https://..." />
+                </div>
+              </div>
+            ))}
+            {formData.manualReleases?.length === 0 && (
+              <div className="text-center p-6 border border-dashed rounded-lg text-sm text-muted-foreground">
+                No manual releases added.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-6 border-t">
+          {isExistingArtist && !isDefaultArtist ? (
+            <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)} disabled={saving || deleting}>
+              {deleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
+              {deleting ? 'Deleting...' : 'Delete Artist'}
+            </Button>
+          ) : (
+            <div>
+              {isDefaultArtist && <p className="text-[10px] text-muted-foreground">Default roster artists cannot be deleted.</p>}
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" onClick={onCancel} disabled={saving || deleting}>Cancel</Button>
+            <Button type="submit" disabled={saving || deleting}>
+              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              {saving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </div>
+      </form>
+
+      {/* Success Alert Dialog */}
+      <Dialog open={!!alertInfo} onOpenChange={(open) => !open && setAlertInfo(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-green-500" /> {alertInfo?.title}</DialogTitle>
+            <DialogDescription>{alertInfo?.desc}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setAlertInfo(null)}>OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Delete Dialog */}
+      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><AlertTriangle className="w-5 h-5" /> Are you sure?</DialogTitle>
+            <DialogDescription>
+              Do you really want to delete this artist? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleDelete}>Yes, Delete Artist</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+    </div>
+  );
+}

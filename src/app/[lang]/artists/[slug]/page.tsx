@@ -1,0 +1,229 @@
+import { notFound } from 'next/navigation'
+import { doc, getDoc, collection, getDocs } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import type { Metadata } from 'next'
+
+import MochixPage from '@/components/artists/MochixPage/MochixPage'
+import NevermorePage from '@/components/artists/NevermorePage/NevermorePage'
+import RezzoMcWizzartPage from '@/components/artists/RezzoMcWizzartPage/RezzoMcWizzartPage'
+import MeanPage from '@/components/artists/MeanPage/MeanPage'
+import UnseenPage from '@/components/artists/UnseenPage/UnseenPage'
+import KagiPage from '@/components/artists/KagiPage/KagiPage'
+import YeqinghePage from '@/components/artists/YeqinghePage/YeqinghePage'
+import HannaPage from '@/components/artists/HannaPage/HannaPage'
+import DefaultArtistPage from '@/components/artists/DefaultArtistPage/DefaultArtistPage'
+import { LABEL_ROSTER } from '@/lib/artists'
+import { generateAvatar } from '@/lib/utils'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
+import { getDictionary } from '@/dictionaries/getDictionary'
+import type { Locale } from '@/i18n'
+
+export const revalidate = 0 // Disable cache for artist pages to ensure fresh data
+
+type PageProps = { params: Promise<{ slug: string, lang: string }> }
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug, lang } = await params
+  const rosterData = LABEL_ROSTER.find(a => a.slug === slug)
+  let name = rosterData?.name ?? slug
+  let label = rosterData?.label ?? 'HYPE MUSIC'
+
+  try {
+    const docRef = doc(db, 'artists', slug)
+    const docSnap = await getDoc(docRef)
+    if (docSnap.exists()) {
+      const data = docSnap.data()
+      name = data.name || name
+      label = data.label || label
+    }
+  } catch { /* ignore */ }
+
+  return {
+    title: `${name} — ${label}`,
+    description: `Discover ${name} from ${label} on HypeSound. Listen to their latest releases.`,
+    openGraph: {
+      title: `${name} — ${label}`,
+      description: `Listen to ${name} on HypeSound.`,
+      images: [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${name} — ${label}`,
+      description: `Listen to ${name} on HypeSound.`,
+    },
+    alternates: {
+      languages: {
+        'en': `/en/artists/${slug}`,
+        'th': `/th/artists/${slug}`,
+        'zh': `/zh/artists/${slug}`,
+        'ko': `/ko/artists/${slug}`
+      }
+    }
+  }
+}
+
+export async function generateStaticParams() {
+  try {
+    const snapshot = await getDocs(collection(db, 'artists'))
+    const slugs = snapshot.docs.map(doc => ({ slug: doc.id }))
+    LABEL_ROSTER.forEach(a => {
+      if (!slugs.find(s => s.slug === a.slug)) slugs.push({ slug: a.slug })
+    })
+    return slugs
+  } catch {
+    return LABEL_ROSTER.map(a => ({ slug: a.slug }))
+  }
+}
+
+export default async function ArtistPage({ params }: PageProps) {
+  const { slug, lang } = await params
+  const dict = await getDictionary(lang as Locale)
+
+  let artistData: any = null
+  let releases: any[] = []
+
+  // Try DB first
+  try {
+    const docRef = doc(db, 'artists', slug)
+    const docSnap = await getDoc(docRef)
+    if (docSnap.exists()) {
+      artistData = { slug: docSnap.id, ...docSnap.data() }
+    }
+  } catch { /* DB not ready, use roster */ }
+
+  // Use roster data
+  if (!artistData) {
+    const rosterData = LABEL_ROSTER.find(a => a.slug === slug)
+    if (!rosterData) notFound()
+    artistData = rosterData
+  }
+
+  // Fetch YT Music profile & tracks
+  const { fetchYTMusicArtist, isYTImageValid } = await import('@/lib/ytmusic')
+  
+  // Use ytChannelId if available, otherwise fallback to name
+  const query = artistData.ytChannelId || artistData.name;
+  
+  // Special handling for the second parameter: if we pass ytChannelId as query, 
+  // we pass '_custom' as slug so `ytmusic.ts` uses the query directly
+  const ytArtist = artistData.ytChannelId 
+    ? await fetchYTMusicArtist('_custom', query)
+    : await fetchYTMusicArtist(slug, query);
+    
+  const ytImage = ytArtist?.thumbnails?.length 
+    ? ytArtist.thumbnails[ytArtist.thumbnails.length - 1].url 
+    : null
+
+  const artist = {
+    id: artistData.id || slug,
+    slug: artistData.slug || slug,
+    name: artistData.name,
+    fullName: artistData.fullName,
+    label: artistData.label,
+    description: artistData.description,
+    // Prefer DB bio, then YT bio
+    bio: artistData.bio || ytArtist?.description || null, 
+    // Prefer DB image, then YT image, then auto-generated avatar
+    image: artistData.image?.startsWith('https://') 
+      ? artistData.image 
+      : (isYTImageValid(ytImage) ? ytImage! : generateAvatar(artistData.name)),
+    style: artistData.style,
+    platformLinks: artistData.platformLinks || []
+  }
+
+  // If no releases from DB/roster, fetch from YT Music
+  if (releases.length === 0 && ytArtist) {
+    const songs = ytArtist.songs?.results || []
+    const singles = (ytArtist as any).singles?.results || []
+    const albums = ytArtist.albums?.results || []
+    
+    const combined = [
+      ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
+      ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
+      ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
+    ]
+    
+    releases = combined.map((track: any) => ({
+      id: track.videoId || track.browseId || track.title,
+      title: track.title,
+      type: track._category === 'Song' ? (track.album?.name || 'Single') : track.type || track._category,
+      category: track._category, // 'Song', 'Single', 'Album'
+      releaseDate: track.year ? new Date(`${track.year}-01-01`) : null,
+      coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
+      videoId: track.videoId || null,
+      playlistId: track.playlistId || null,
+      browseId: track.browseId || null,
+    }))
+  }
+
+  // Merge manual releases (if any) at the top
+  if (artistData.manualReleases && Array.isArray(artistData.manualReleases)) {
+    const manualFormatted = artistData.manualReleases.map((mr: any) => ({
+      id: mr.id || Math.random().toString(36),
+      title: mr.title,
+      type: mr.category,
+      category: mr.category,
+      releaseDate: mr.releaseDate ? new Date(mr.releaseDate) : null,
+      coverArt: mr.coverUrl || null,
+      url: mr.url || null, // Will need to handle `url` in ReleaseCard
+    }))
+    
+    releases = [...manualFormatted, ...releases]
+  }
+
+  // Generate JSON-LD for Artist
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicGroup',
+    name: artist.name,
+    description: artist.bio || artist.description,
+    image: artist.image,
+    url: `https://hypersound.space/artists/${artist.slug}`,
+    memberOf: {
+      '@type': 'Organization',
+      name: artist.label
+    },
+    album: releases.filter(r => r.category === 'Album').map(a => ({
+      '@type': 'MusicAlbum',
+      name: a.title,
+      image: a.coverArt,
+      datePublished: a.releaseDate ? a.releaseDate.toISOString().split('T')[0] : undefined
+    }))
+  }
+
+  // Route to the correct page component
+  let ContentComponent;
+  switch (slug) {
+    case 'mochix':
+      ContentComponent = <MochixPage artist={artist} releases={releases} dict={dict} />; break;
+    case 'nevermore':
+      ContentComponent = <NevermorePage artist={artist} releases={releases} dict={dict} />; break;
+    case 'rezzomcwizzart':
+      ContentComponent = <RezzoMcWizzartPage artist={artist} releases={releases} dict={dict} />; break;
+    case 'mean':
+      ContentComponent = <MeanPage artist={artist} releases={releases} dict={dict} />; break;
+    case 'unseen':
+      ContentComponent = <UnseenPage artist={artist} releases={releases} dict={dict} />; break;
+    case 'kagi':
+      ContentComponent = <KagiPage artist={artist} releases={releases} dict={dict} />; break;
+    case 'yeqinghe':
+      ContentComponent = <YeqinghePage artist={artist} releases={releases} dict={dict} />; break;
+    case 'hanna':
+      ContentComponent = <HannaPage artist={artist} releases={releases} dict={dict} />; break;
+    default:
+      ContentComponent = <DefaultArtistPage artist={artist} releases={releases} dict={dict} />; break;
+  }
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div className="absolute top-4 right-4 z-50">
+        <LanguageSwitcher />
+      </div>
+      {ContentComponent}
+    </>
+  )
+}

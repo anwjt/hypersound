@@ -1,0 +1,170 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import Image from 'next/image'
+import { Play, Disc3, X } from 'lucide-react'
+import styles from './ReleaseCard.module.css'
+
+interface Release {
+  id: string
+  title: string
+  type: string
+  releaseDate?: Date | null
+  coverArt?: string | null
+  videoId?: string | null
+  playlistId?: string | null
+  browseId?: string | null
+  description?: string | null
+  url?: string | null
+}
+
+export default function ReleaseCard({ release }: { release: Release }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [desc, setDesc] = useState<string | null>(release.description || null)
+  const [isLoadingDesc, setIsLoadingDesc] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  let href = '#'
+  if (release.url) {
+    href = release.url
+  } else if (release.videoId) {
+    href = `https://music.youtube.com/watch?v=${release.videoId}`
+  } else if (release.playlistId) {
+    href = `https://music.youtube.com/playlist?list=${release.playlistId}`
+  } else if (release.browseId && release.browseId.startsWith('MPREb_')) {
+    href = `https://music.youtube.com/browse/${release.browseId}`
+  }
+
+  // Fetch description when modal opens if not already fetched
+  useEffect(() => {
+    if (isOpen && !desc && !isLoadingDesc) {
+      const fetchDescription = async () => {
+        setIsLoadingDesc(true)
+        try {
+          let idToFetch = null
+          let typeToFetch = null
+          
+          if (release.videoId) {
+            idToFetch = release.videoId
+            typeToFetch = 'song'
+          } else if (release.browseId) {
+            idToFetch = release.browseId
+            typeToFetch = 'album'
+          }
+
+          if (idToFetch) {
+            const res = await fetch(`/api/ytmusic/release?id=${idToFetch}&type=${typeToFetch}`)
+            const data = await res.json()
+            if (data && data.description) {
+              setDesc(data.description)
+            } else {
+              setDesc("No description available for this release.")
+            }
+          } else {
+             setDesc("No description available for this release.")
+          }
+        } catch (e) {
+          console.error(e)
+          setDesc("No description available for this release.")
+        }
+        setIsLoadingDesc(false)
+      }
+      fetchDescription()
+    }
+  }, [isOpen, desc, release.videoId, release.browseId])
+
+  // Lock body scroll
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isOpen])
+
+  const modalContent = (
+    <div className={styles.modalOverlay} onClick={() => setIsOpen(false)}>
+      <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
+        <button className={styles.closeButton} onClick={() => setIsOpen(false)}>
+          <X size={24} />
+        </button>
+        <div className={styles.modalBody}>
+          <div className={styles.modalImageWrapper} style={{ position: 'relative' }}>
+            {release.coverArt ? (
+              <Image 
+                src={release.coverArt} 
+                alt={release.title} 
+                fill
+                className={styles.modalImage} 
+                unoptimized
+              />
+            ) : (
+              <div className={styles.modalImagePlaceholder}><Disc3 size={64} /></div>
+            )}
+          </div>
+          <div className={styles.modalDetails}>
+            <p className={styles.modalType}>{release.type}</p>
+            <h2 className={styles.modalTitle}>{release.title}</h2>
+            {release.releaseDate && (
+              <p className={styles.modalYear}>Released: {new Date(release.releaseDate).getFullYear()}</p>
+            )}
+            <div className={styles.modalDesc}>
+              {isLoadingDesc ? "Loading description..." : (desc || "No description available for this release.")}
+            </div>
+            {href !== '#' && (
+              <a href={href} target="_blank" rel="noopener noreferrer" className={styles.modalPlayButton}>
+                <Play fill="currentColor" size={20} />
+                Listen / Play
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      <div onClick={() => setIsOpen(true)} className={styles.releaseCard} role="button" tabIndex={0}>
+        <div className={styles.imageWrapper}>
+          {release.coverArt ? (
+            <Image 
+              src={release.coverArt} 
+              alt={release.title} 
+              fill
+              className={styles.releaseCover} 
+            />
+          ) : (
+            <div className={styles.releaseCoverPlaceholder}>
+              <Disc3 size={32} />
+            </div>
+          )}
+          <div className={styles.overlay}>
+            <div className={styles.playButton}>
+              <Play fill="currentColor" size={24} />
+            </div>
+          </div>
+        </div>
+        <div className={styles.releaseInfo}>
+          <p className={styles.releaseType}>{release.type}</p>
+          <p className={styles.releaseTitle}>{release.title}</p>
+          {release.releaseDate && (
+            <p className={styles.releaseYear}>
+              {new Date(release.releaseDate).getFullYear()}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {mounted && isOpen && createPortal(modalContent, document.body)}
+    </>
+  )
+}

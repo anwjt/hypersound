@@ -1,0 +1,261 @@
+/* mean.module.css — K-Pop Fan Magazine Editorial */
+
+.page {
+  background: #FAF8FF;
+  color: #0a0a0a;
+  min-height: 100vh;
+  font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
+}
+
+/* Nav */
+.nav {
+  position: sticky;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--s-5);
+  background: #FAF8FF;
+  border-bottom: 1px solid #E8E4F0;
+  z-index: 100;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #888;
+  text-decoration: none;
+  transition: color 200ms;
+}
+
+.backBtn:hover { color: #FF4D9E; }
+
+.navLabel {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #ccc;
+}
+
+/* Main layout */
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* Hero: big name, left-aligned, stark */
+.hero {
+  position: relative;
+  min-height: 400px;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--s-9) var(--s-6) var(--s-7);
+  border-bottom: 1px solid #E8E4F0;
+  overflow: hidden;
+}
+
+.heroBg {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0;
+}
+
+.heroBgImageBlurred {
+  object-fit: cover;
+  filter: blur(40px) saturate(120%);
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.heroBgImageClear {
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 20%, transparent 80%);
+  mask-image: linear-gradient(to bottom, black 0%, black 20%, transparent 80%);
+}
+
+.heroOverlay {
+  display: none;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+}
+
+.heroEyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #FF4D9E;
+  margin-bottom: var(--s-4);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.heroEyebrow::after {
+  content: '';
+  display: inline-block;
+  width: 30px;
+  height: 1px;
+  background: #FF4D9E;
+}
+
+.artistName {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(4rem, 14vw, 10rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: #0a0a0a;
+  margin-bottom: var(--s-5);
+}
+
+.artistMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.labelTag {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #FF4D9E;
+  border: 1px solid #FF4D9E;
+  padding: 4px 10px;
+  text-decoration: none;
+}
+
+.styleTag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #bbb;
+}
+
+/* Content area */
+.content {
+  border-bottom: 1px solid #E8E4F0;
+}
+
+.contentMain {
+  padding: var(--s-7) var(--s-6);
+  max-width: 800px;
+}
+
+.description {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: #333;
+  margin-bottom: var(--s-6);
+}
+
+.bio {
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: #666;
+  border-top: 1px solid #E8E4F0;
+  padding-top: var(--s-5);
+}
+
+/* Releases section */
+.releasesSection {
+  padding: var(--s-6);
+}
+
+.sectionHeader {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #bbb;
+  margin-bottom: var(--s-5);
+}
+
+.releasesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--s-5);
+}
+
+.releaseCard {
+  background: #fff;
+  border: 1px solid #E8E4F0;
+  transition: border-color 200ms;
+}
+
+.releaseCard:hover {
+  border-color: #FF4D9E;
+}
+
+.releaseCover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.releaseCoverPlaceholder {
+  width: 100%;
+  aspect-ratio: 1;
+  background: #F0EEF8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: #ddd;
+}
+
+.releaseInfo {
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid #E8E4F0;
+}
+
+.releaseType {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #FF4D9E;
+  margin-bottom: 4px;
+}
+
+.releaseTitle {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0a0a0a;
+  margin-bottom: 2px;
+}
+
+.releaseYear {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  color: #bbb;
+}
+
+.empty {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: #ddd;
+  letter-spacing: 0.2em;
+}
+
+@media (max-width: 768px) {
+  .hero { padding: var(--s-7) var(--s-4) var(--s-6); }
+  .releasesSection { padding: var(--s-4); }
+}

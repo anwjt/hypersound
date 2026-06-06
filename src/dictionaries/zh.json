@@ -1,0 +1,21 @@
+{
+  "home": {
+    "heroTitle": "重塑明日之音",
+    "heroDesc": "Hypersound Music 是一个全球性的独立厂牌联盟，致力于塑造流行、电子与地下音乐的未来。从 K-Pop 到 Phonk，从人类情感的共鸣到人工智能的精准。",
+    "roster": "艺人阵容",
+    "artists": "位艺人",
+    "recordLabels": "唱片公司",
+    "divisions": "个部门",
+    "scrollToExplore": "向下滑动探索"
+  },
+  "nav": {
+    "backToHome": "返回首页",
+    "back": "返回"
+  },
+  "artist": {
+    "latestTracks": "最新单曲",
+    "albumsAndSingles": "专辑与单曲",
+    "latestRelease": "最新发行",
+    "fullDiscography": "在YOUTUBE MUSIC上查看全部作品"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "home": {
+    "heroTitle": "내일의 사운드를 재정의하다",
+    "heroDesc": "Hypersound Music은 팝, 일렉트로닉, 언더그라운드 음악의 미래를 만들어가는 글로벌 독립 음반사 연합입니다. K-Pop부터 Phonk까지, 인간의 감성에서 인공적인 정교함까지.",
+    "roster": "아티스트 명단",
+    "artists": "명 아티스트",
+    "recordLabels": "음반사",
+    "divisions": "개 부서",
+    "scrollToExplore": "스크롤하여 탐색하기"
+  },
+  "nav": {
+    "backToHome": "홈으로 돌아가기",
+    "back": "뒤로"
+  },
+  "artist": {
+    "latestTracks": "최신 트랙",
+    "albumsAndSingles": "앨범 및 싱글",
+    "latestRelease": "최신 발매",
+    "fullDiscography": "YOUTUBE MUSIC에서 전체 디스코그래피 보기"
+  }
+}

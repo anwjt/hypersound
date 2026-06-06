@@ -1,0 +1,149 @@
+/* artistCard.module.css — Editorial card, no effects */
+
+.card {
+  display: block;
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition: border-color 250ms ease;
+  aspect-ratio: 1 / 1;
+}
+
+.card:hover {
+  border-color: var(--text-muted);
+}
+
+/* Image area */
+.imageArea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
+  filter: grayscale(30%);
+}
+
+.card:hover .image {
+  transform: scale(1.05);
+  filter: grayscale(0%);
+}
+
+/* Placeholder (no image) */
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.placeholderLetter {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 700;
+  color: var(--text-subtle);
+  user-select: none;
+  line-height: 1;
+  transition: color 250ms ease;
+}
+
+/* On hover, letter gets artist color */
+.card[data-artist='mochix']:hover .placeholderLetter    { color: var(--c-mochix); opacity: 0.3; }
+.card[data-artist='nevermore']:hover .placeholderLetter { color: var(--c-nevermore); opacity: 0.3; }
+.card[data-artist='mean']:hover .placeholderLetter      { color: var(--c-mean); opacity: 0.3; }
+.card[data-artist='unseen']:hover .placeholderLetter    { color: var(--c-unseen); opacity: 0.3; }
+.card[data-artist='kagi']:hover .placeholderLetter      { color: var(--c-kagi); opacity: 0.3; }
+.card[data-artist='yeqinghe']:hover .placeholderLetter  { color: var(--c-yeqinghe); opacity: 0.3; }
+.card[data-artist='hanna']:hover .placeholderLetter     { color: var(--c-hanna); opacity: 0.3; }
+
+/* Meta block - shown on hover */
+.meta {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--s-5);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  z-index: 10;
+}
+
+.card:hover .meta {
+  opacity: 1;
+}
+
+.stylePill {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  margin-bottom: var(--s-2);
+}
+
+.name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.2;
+  margin-bottom: var(--s-1);
+  transition: color 250ms ease;
+}
+
+.labelText {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ccc;
+}
+
+/* Accent line — slides in from left on hover */
+.accentLine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 350ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 20;
+}
+
+.card:hover .accentLine {
+  transform: scaleX(1);
+}
+
+/* Artist-specific accent + name color on hover */
+.card[data-artist='mochix']    .accentLine { background: var(--c-mochix); }
+.card[data-artist='nevermore'] .accentLine { background: var(--c-nevermore); }
+.card[data-artist='mean']      .accentLine { background: var(--c-mean); }
+.card[data-artist='unseen']    .accentLine { background: var(--c-unseen); }
+.card[data-artist='kagi']      .accentLine { background: var(--c-kagi); }
+.card[data-artist='yeqinghe']  .accentLine { background: var(--c-yeqinghe); }
+.card[data-artist='hanna']     .accentLine { background: var(--c-hanna); }
+
+.card[data-artist='mochix']:hover    .name { color: var(--c-mochix); }
+.card[data-artist='nevermore']:hover .name { color: var(--c-nevermore); }
+.card[data-artist='mean']:hover      .name { color: var(--c-mean); }
+.card[data-artist='unseen']:hover    .name { color: var(--c-unseen); }
+.card[data-artist='kagi']:hover      .name { color: var(--c-kagi); }
+.card[data-artist='yeqinghe']:hover  .name { color: var(--c-yeqinghe); }
+.card[data-artist='hanna']:hover     .name { color: var(--c-hanna); }

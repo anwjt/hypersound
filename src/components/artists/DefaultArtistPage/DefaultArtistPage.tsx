@@ -1,0 +1,85 @@
+import Link from 'next/link'
+import { getLabelSlug } from '@/lib/artists'
+import Image from 'next/image'
+import { ArrowLeft } from 'lucide-react'
+import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
+import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
+import styles from './default.module.css'
+
+interface Artist {
+  id: string; slug: string; name: string; fullName: string
+  label: string; description: string; bio?: string | null
+  image?: string | null; style: string
+}
+interface Release {
+  id: string; title: string; type: string; category?: string
+  description?: string | null; releaseDate?: Date | null
+  coverArt?: string | null; videoId?: string | null
+  playlistId?: string | null; browseId?: string | null
+}
+
+export default function DefaultArtistPage({ artist, releases, dict }: { artist: Artist; releases: Release[], dict: any }) {
+  return (
+    <div className={styles.page}>
+      {/* Nav */}
+      <nav className={styles.nav}>
+        <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict.nav.back}</Link>
+        <span className={styles.navLabel}>{artist.label}</span>
+      </nav>
+
+      <main className={styles.main}>
+        {/* Hero */}
+        <div className={styles.hero}>
+          {artist.image && (
+            <div className={styles.heroBg}>
+              <Image src={artist.image} alt="blur" fill style={{ objectFit: 'cover', objectPosition: 'center' }} className={styles.heroBgImageBlurred} priority />
+              <Image src={artist.image} alt="clear" fill style={{ objectFit: 'cover', objectPosition: 'center' }} className={styles.heroBgImageClear} priority />
+              <div className={styles.heroOverlay} />
+            </div>
+          )}
+          <div className={styles.heroContent}>
+            <div className={styles.heroEyebrow}>{artist.label}</div>
+            <h1 className={styles.artistName}>{artist.name}</h1>
+            <div className={styles.artistMeta}>
+              <Link href={`/labels/${getLabelSlug(artist.label)}`} className={styles.labelTag}>{artist.label}</Link>
+              <span className={styles.styleTag}>{artist.style}</span>
+            </div>
+            <PlatformLinks links={(artist as any).platformLinks} />
+          </div>
+        </div>
+
+        <div className={styles.content}>
+          <div className={styles.contentMain}>
+            <p className={styles.description}>{artist.description}</p>
+            {artist.bio && <p className={styles.bio}>{artist.bio}</p>}
+          </div>
+        </div>
+
+        {/* Releases */}
+        <section className={styles.releasesSection}>
+          {releases.filter(r => r.category === 'Song').length > 0 && (
+            <>
+              <p className={styles.sectionHeader}>{dict.artist.latestTracks}</p>
+              <div className={styles.releasesGrid}>
+                {releases.filter(r => r.category === 'Song').map((r) => (
+                  <ReleaseCard key={r.id} release={r} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {releases.filter(r => r.category === 'Album' || r.category === 'Single').length > 0 && (
+            <>
+              <p className={styles.sectionHeader} style={{ marginTop: '3rem' }}>{dict.artist.albumsAndSingles}</p>
+              <div className={styles.releasesGrid}>
+                {releases.filter(r => r.category === 'Album' || r.category === 'Single').map((r) => (
+                  <ReleaseCard key={r.id} release={r} />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
