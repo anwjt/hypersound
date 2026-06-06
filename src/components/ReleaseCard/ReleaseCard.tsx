@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { Play, Disc3, X } from 'lucide-react'
+import { useDarkestColor } from './useDarkestColor'
 import styles from './ReleaseCard.module.css'
 
 interface Release {
@@ -19,12 +20,14 @@ interface Release {
   url?: string | null
 }
 
-export default function ReleaseCard({ release }: { release: Release }) {
+export default function ReleaseCard({ release, useImageColorForTitle = false }: { release: Release, useImageColorForTitle?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [desc, setDesc] = useState<string | null>(release.description || null)
   const [tracks, setTracks] = useState<{title: string, length: string}[] | null>(null)
   const [isLoadingDesc, setIsLoadingDesc] = useState(false)
+  
+  const darkestColor = useDarkestColor(useImageColorForTitle ? release.coverArt : null)
 
   useEffect(() => {
     setMounted(true)
@@ -37,8 +40,8 @@ export default function ReleaseCard({ release }: { release: Release }) {
     href = `https://music.youtube.com/watch?v=${release.videoId}`
   } else if (release.playlistId) {
     href = `https://music.youtube.com/playlist?list=${release.playlistId}`
-  } else if (release.browseId && release.browseId.startsWith('MPREb_')) {
-    href = `https://music.youtube.com/browse/${release.browseId}`
+  } else if ((release.browseId || release.id)?.startsWith('MPREb_')) {
+    href = `https://music.youtube.com/browse/${release.browseId || release.id}`
   }
 
   // Fetch description when modal opens if not already fetched
@@ -50,11 +53,14 @@ export default function ReleaseCard({ release }: { release: Release }) {
           let idToFetch = null
           let typeToFetch = null
           
-          if (release.videoId) {
-            idToFetch = release.videoId
+          const actualVideoId = release.videoId || (release.id && !release.id.startsWith('MPREb_') ? release.id : null)
+          const actualBrowseId = release.browseId || (release.id && release.id.startsWith('MPREb_') ? release.id : null)
+
+          if (actualVideoId && actualVideoId.length === 11) {
+            idToFetch = actualVideoId
             typeToFetch = 'song'
-          } else if (release.browseId) {
-            idToFetch = release.browseId
+          } else if (actualBrowseId) {
+            idToFetch = actualBrowseId
             typeToFetch = 'album'
           }
 
@@ -80,7 +86,7 @@ export default function ReleaseCard({ release }: { release: Release }) {
       }
       fetchDescription()
     }
-  }, [isOpen, desc, release.videoId, release.browseId])
+  }, [isOpen, desc, release.videoId, release.browseId, release.id])
 
   // Lock body scroll
   useEffect(() => {
@@ -114,7 +120,9 @@ export default function ReleaseCard({ release }: { release: Release }) {
             )}
           </div>
           <div className={styles.modalDetails}>
-            <p className={styles.modalType}>{release.type}</p>
+            <p className={styles.modalType}>
+              {(release.category === 'Song' ? 'Single' : release.category) || release.type}
+            </p>
             <h2 className={styles.modalTitle}>{release.title}</h2>
             {release.releaseDate && (
               <p className={styles.modalYear}>Released: {new Date(release.releaseDate).getFullYear()}</p>
@@ -175,8 +183,10 @@ export default function ReleaseCard({ release }: { release: Release }) {
           </div>
         </div>
         <div className={styles.releaseInfo}>
-          <p className={styles.releaseType}>{release.type}</p>
-          <p className={styles.releaseTitle}>{release.title}</p>
+          <p className={styles.releaseType}>
+            {(release.category === 'Song' ? 'Single' : release.category) || release.type}
+          </p>
+          <p className={styles.releaseTitle} style={useImageColorForTitle && darkestColor ? { color: darkestColor } : undefined}>{release.title}</p>
           {release.releaseDate && (
             <p className={styles.releaseYear}>
               {new Date(release.releaseDate).getFullYear()}

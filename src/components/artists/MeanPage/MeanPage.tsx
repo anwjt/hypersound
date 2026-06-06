@@ -25,8 +25,9 @@ export default function MeanPage({ artist, releases, dict }: { artist: Artist; r
       {/* Nav */}
       <nav className={styles.nav}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
-          <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict?.nav?.back || "Back"}</Link>
+          <Link href="/">
+            <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
+          </Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <span className={styles.navLabel}>{artist.label}</span>
@@ -69,7 +70,7 @@ export default function MeanPage({ artist, releases, dict }: { artist: Artist; r
               <p className={styles.sectionHeader}>Latest Tracks</p>
               <div className={styles.releasesGrid}>
                 {releases.filter(r => r.category === 'Song').map((r) => (
-                  <ReleaseCard key={r.id} release={r} />
+                  <ReleaseCard key={r.id} release={r} useImageColorForTitle={true} />
                 ))}
               </div>
             </>
@@ -79,8 +80,8 @@ export default function MeanPage({ artist, releases, dict }: { artist: Artist; r
             <>
               <p className={styles.sectionHeader} style={{ marginTop: '3rem' }}>Albums & Singles</p>
               <div className={styles.releasesGrid}>
-                {releases.filter(r => r.category === 'Album' || r.category === 'Single').map((r) => (
-                  <ReleaseCard key={r.id} release={r} />
+                {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').map((r) => (
+                  <ReleaseCard key={r.id} release={r} useImageColorForTitle={true} />
                 ))}
               </div>
             </>

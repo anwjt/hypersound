@@ -136,11 +136,29 @@ export default async function ArtistPage({ params }: PageProps) {
     const songs = ytArtist.songs?.results || []
     const singles = (ytArtist as any).singles?.results || []
     const albums = ytArtist.albums?.results || []
-    
+    const { fetchYTMusicRelease } = await import('@/lib/ytmusic')
+
+    // Enrich albums with track count
+    const enrichedAlbums = await Promise.all(
+      albums.map(async (album: any) => {
+        if (!album.browseId) return { ...album, _category: 'Album' };
+        try {
+          const releaseInfo = await fetchYTMusicRelease(album.browseId, 'album');
+          const count = releaseInfo?.tracks?.length || 0;
+          let enrichedCategory = 'Album';
+          if (count === 1) enrichedCategory = 'Single';
+          else if (count > 1 && count <= 6) enrichedCategory = 'EP';
+          return { ...album, _category: enrichedCategory, type: enrichedCategory };
+        } catch (e) {
+          return { ...album, _category: 'Album' };
+        }
+      })
+    );
+
     const combined = [
       ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
       ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
-      ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
+      ...enrichedAlbums
     ]
     
     releases = combined.map((track: any) => ({
@@ -161,7 +179,7 @@ export default async function ArtistPage({ params }: PageProps) {
     }
   }
 
-  // Merge manual releases (if any) at the top
+  // Merge manual releases (if any) at the top and deduplicate
   if (artistData.manualReleases && Array.isArray(artistData.manualReleases)) {
     const manualFormatted = artistData.manualReleases.map((mr: any) => ({
       id: mr.id || Math.random().toString(36),
@@ -173,7 +191,8 @@ export default async function ArtistPage({ params }: PageProps) {
       url: mr.url || null, // Will need to handle `url` in ReleaseCard
     }))
     
-    releases = [...manualFormatted, ...releases]
+    const manualIds = new Set(manualFormatted.map(m => m.id));
+    releases = [...manualFormatted, ...releases.filter(r => !manualIds.has(r.id))];
   }
 
   // Generate JSON-LD for Artist

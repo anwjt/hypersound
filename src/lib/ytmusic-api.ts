@@ -372,7 +372,9 @@ export async function fetchYTMusicRelease(
 
     const tab: any[] =
       data?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content
-        ?.sectionListRenderer?.contents || []
+        ?.sectionListRenderer?.contents || 
+      data?.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents || 
+      []
 
     const tracks: any[] = []
     for (const section of tab) {

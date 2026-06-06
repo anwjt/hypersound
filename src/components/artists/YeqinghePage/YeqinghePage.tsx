@@ -32,8 +32,9 @@ export default function YeqinghePage({ artist, releases, dict }: { artist: Artis
 
       <nav className={styles.nav}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
-          <Link href="/" className={styles.backBtn}><ArrowLeft size={16} /> {dict?.nav?.back || "Back"}</Link>
+          <Link href="/">
+            <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
+          </Link>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <span className={styles.navLabel}>{artist.label}</span>

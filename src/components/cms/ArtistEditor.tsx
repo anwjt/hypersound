@@ -201,8 +201,8 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
       const formattedReleases = combined.map((track: any) => ({
         id: track.videoId || track.browseId || track.title,
         title: track.title,
-        type: track._category === 'Song' ? (track.album?.name || 'Single') : track.type || track._category,
-        category: track._category,
+        type: track.enrichedCategory || track.type || track._category,
+        category: track.enrichedCategory || track._category,
         releaseDate: track.year || '',
         coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
       }));

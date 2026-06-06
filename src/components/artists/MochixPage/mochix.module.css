@@ -5,6 +5,14 @@
   color: #0a0a0a;
   min-height: 100vh;
   font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
+  
+  --text: #0a0a0a;
+  --text-secondary: #555555;
+  --text-subtle: #888888;
+  --text-muted: #aaaaaa;
+  --surface: #ffffff;
+  --border: #E8E4F0;
+  --bg: #FAF8FF;
 }
 
 /* Nav */

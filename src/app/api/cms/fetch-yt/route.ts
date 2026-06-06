@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchYTMusicArtist } from '@/lib/ytmusic';
+import { fetchYTMusicArtist, fetchYTMusicRelease } from '@/lib/ytmusic';
 
 export async function POST(req: Request) {
   try {
@@ -38,6 +38,26 @@ export async function POST(req: Request) {
     
     if (!data) {
       return NextResponse.json({ error: 'Artist not found on YouTube Music' }, { status: 404 });
+    }
+
+    // Enrich albums with track count to categorize correctly
+    if (data.albums && data.albums.results) {
+      const enrichedAlbums = await Promise.all(
+        data.albums.results.map(async (album: any) => {
+          if (!album.browseId) return album;
+          try {
+            const releaseInfo = await fetchYTMusicRelease(album.browseId, 'album');
+            const count = releaseInfo?.tracks?.length || 0;
+            let enrichedCategory = 'Album';
+            if (count === 1) enrichedCategory = 'Single';
+            else if (count > 1 && count <= 6) enrichedCategory = 'EP';
+            return { ...album, enrichedCategory, type: enrichedCategory, category: enrichedCategory };
+          } catch (e) {
+            return album;
+          }
+        })
+      );
+      data.albums.results = enrichedAlbums;
     }
 
     return NextResponse.json({ data: { ...data, extractedId } });
