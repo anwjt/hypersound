@@ -35,7 +35,10 @@ export default function ArtistSeoBio({ artist, className }: ArtistSeoBioProps) {
     "genre": artist.style,
   };
 
-  if (richBio) {
+  // Consider richBio empty if it's just empty paragraphs
+  const hasRichBio = richBio && richBio.replace(/<p><\/p>|<p><br><\/p>|\s/g, '').length > 0;
+
+  if (hasRichBio) {
     return (
       <section className={`seo-bio-container ${className || ''}`} style={{ marginBottom: '2rem' }}>
         <script

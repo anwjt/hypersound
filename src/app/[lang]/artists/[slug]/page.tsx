@@ -138,7 +138,8 @@ export default async function ArtistPage({ params }: PageProps) {
       ? artistData.image 
       : (isYTImageValid(ytImage) ? ytImage! : generateAvatar(artistData.name)),
     style: artistData.style,
-    platformLinks: artistData.platformLinks || []
+    platformLinks: artistData.platformLinks || [],
+    translations: artistData.translations
   }
 
   // If no releases from DB/roster, fetch from YT Music
