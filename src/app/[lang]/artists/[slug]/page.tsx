@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   let name = rosterData?.name ?? slug
   let label = rosterData?.label ?? 'HYPE MUSIC'
 
+  let bioSnippet = '';
+
   try {
     const docRef = doc(db, 'artists', slug)
     const docSnap = await getDoc(docRef)
@@ -35,12 +37,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       const data = docSnap.data()
       name = data.name || name
       label = data.label || label
+      const translatedBio = data.translations?.[lang]?.bio || data.translations?.['en']?.bio || data.bio;
+      if (translatedBio) {
+        // Strip HTML tags and limit length for SEO description
+        bioSnippet = translatedBio.replace(/<[^>]*>?/gm, '').substring(0, 155).trim() + '...';
+      }
     }
   } catch { /* ignore */ }
 
+  const seoDescription = bioSnippet || `Discover ${name} from ${label} on HypeSound. Listen to their latest releases.`;
+
   return {
     title: `${name} — ${label}`,
-    description: `Discover ${name} from ${label} on HypeSound. Listen to their latest releases.`,
+    description: seoDescription,
     openGraph: {
       title: `${name} — ${label}`,
       description: `Listen to ${name} on HypeSound.`,
@@ -123,6 +132,7 @@ export default async function ArtistPage({ params }: PageProps) {
     description: artistData.description,
     // Prefer DB bio, then YT bio
     bio: artistData.bio || ytArtist?.description || null, 
+    bioDict: artistData.bioDict,
     // Prefer DB image, then YT image, then auto-generated avatar
     image: artistData.image?.startsWith('https://') 
       ? artistData.image 

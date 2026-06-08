@@ -94,6 +94,7 @@ function findSectionByTitle(sections: any[], titleKeyword: string): any {
     const shelf = section?.musicShelfRenderer || section?.musicCarouselShelfRenderer
     if (!shelf) continue
     const title =
+      shelf?.title?.runs?.[0]?.text ||
       shelf?.header?.musicShelfHeaderRenderer?.title?.runs?.[0]?.text ||
       shelf?.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.[0]?.text ||
       ''
@@ -104,7 +105,7 @@ function findSectionByTitle(sections: any[], titleKeyword: string): any {
   return null
 }
 
-function parseArtistFromBrowse(data: any): YTArtist | null {
+async function parseArtistFromBrowse(data: any): Promise<YTArtist | null> {
   try {
     // Header supports multiple renderer variants
     const header =
@@ -127,21 +128,58 @@ function parseArtistFromBrowse(data: any): YTArtist | null {
       data?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content
         ?.sectionListRenderer?.contents || []
 
+    // Helper to fetch "More" items
+    const processShelf = async (shelf: any) => {
+      if (!shelf) return []
+      
+      const moreBtn = shelf?.header?.musicCarouselShelfBasicHeaderRenderer?.moreContentButton?.buttonRenderer?.navigationEndpoint?.browseEndpoint || 
+                      shelf?.bottomEndpoint?.browseEndpoint ||
+                      shelf?.bottomText?.runs?.[0]?.navigationEndpoint?.browseEndpoint
+                      
+      if (moreBtn && moreBtn.browseId) {
+        try {
+          const fullData = await ytPost('browse', { browseId: moreBtn.browseId, params: moreBtn.params })
+          
+          // If it's a playlist (like Top Songs)
+          if (moreBtn.browseId.startsWith('VL')) {
+            const fullTab = fullData?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents || 
+                            fullData?.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents || []
+            const items: any[] = []
+            for (const section of fullTab) {
+              const listShelf = section?.musicShelfRenderer || section?.musicPlaylistShelfRenderer
+              if (listShelf) items.push(...(listShelf.contents || []))
+            }
+            if (items.length > 0) return items
+          }
+
+          const fullTab = fullData?.contents?.singleColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents || []
+          const items: any[] = []
+          for (const section of fullTab) {
+            const grid = section?.gridRenderer || section?.musicGridRenderer
+            if (grid) items.push(...(grid.items || []))
+            const listShelf = section?.musicShelfRenderer || section?.musicPlaylistShelfRenderer
+            if (listShelf) items.push(...(listShelf.contents || []))
+          }
+          if (items.length > 0) return items
+        } catch (e) {
+          console.error("Failed to fetch full shelf for", moreBtn.browseId, e)
+        }
+      }
+      return shelf.contents || []
+    }
+
     // --- Songs ---
     const songsShelf = findSectionByTitle(tab, 'Song') || findSectionByTitle(tab, 'Songs')
-    const songItems: any[] = songsShelf?.contents || []
+    const songItems: any[] = await processShelf(songsShelf)
     const songs = songItems
       .map((item: any) => {
-        const r = item?.musicResponsiveListItemRenderer
-        if (!r) return null
+        const r = item?.musicResponsiveListItemRenderer || item
+        if (!r?.flexColumns) return null
 
-        // videoId can be in multiple places
         const videoId: string =
           r?.playlistItemData?.videoId ||
-          r?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer
-            ?.playNavigationEndpoint?.watchEndpoint?.videoId ||
-          r?.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]
-            ?.navigationEndpoint?.watchEndpoint?.videoId ||
+          r?.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.playNavigationEndpoint?.watchEndpoint?.videoId ||
+          r?.flexColumns?.[0]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs?.[0]?.navigationEndpoint?.watchEndpoint?.videoId ||
           ''
 
         const title: string =
@@ -149,33 +187,24 @@ function parseArtistFromBrowse(data: any): YTArtist | null {
 
         const thumbs = parseThumbnails(r?.thumbnail)
 
-        // Album info is usually in the second flex column
-        const col1Runs: any[] =
-          r?.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || []
-        const albumRun = col1Runs.find(
-          (run: any) => run?.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('MPREb_')
-        )
+        const col1Runs: any[] = r?.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || []
+        const albumRun = col1Runs.find((run: any) => run?.navigationEndpoint?.browseEndpoint?.browseId?.startsWith('MPREb_'))
 
         return {
           videoId,
           title,
           thumbnails: thumbs,
-          album: albumRun
-            ? {
-                name: albumRun.text,
-                id: albumRun.navigationEndpoint.browseEndpoint.browseId,
-              }
-            : undefined,
+          album: albumRun ? { name: albumRun.text, id: albumRun.navigationEndpoint.browseEndpoint.browseId } : undefined,
         }
       })
-      .filter(Boolean) as YTArtist['songs']['results']
+      .filter(Boolean) as NonNullable<YTArtist['songs']['results']>
 
     // --- Albums + Singles ---
     const albumsShelf = findSectionByTitle(tab, 'Album') || findSectionByTitle(tab, 'Albums')
     const singlesShelf = findSectionByTitle(tab, 'Single') || findSectionByTitle(tab, 'Singles')
     const albumItems: any[] = [
-      ...(albumsShelf?.contents || []),
-      ...(singlesShelf?.contents || []),
+      ...(await processShelf(albumsShelf)),
+      ...(await processShelf(singlesShelf)),
     ]
 
     const albums = albumItems
@@ -184,8 +213,7 @@ function parseArtistFromBrowse(data: any): YTArtist | null {
         if (!r) return null
         const title: string = r?.title?.runs?.[0]?.text || ''
         const browseId: string = r?.navigationEndpoint?.browseEndpoint?.browseId || ''
-        const year: string =
-          r?.subtitle?.runs?.find((run: any) => /^\d{4}$/.test(run.text))?.text || ''
+        const year: string = r?.subtitle?.runs?.find((run: any) => /^\d{4}$/.test(run.text))?.text || ''
         const thumbs = parseThumbnails(r?.thumbnailRenderer)
         if (!title || !browseId) return null
         return { title, browseId, year, thumbnails: thumbs }

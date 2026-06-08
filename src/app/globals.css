@@ -96,3 +96,79 @@ button {
   outline: 1px solid var(--text-muted);
   outline-offset: 2px;
 }
+
+/* ---- TipTap Editor & Rendered Content Styling ---- */
+.tiptap-content {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.tiptap-content h1,
+.tiptap-content h2,
+.tiptap-content h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+  line-height: 1.2;
+  color: #fff;
+  letter-spacing: -0.02em;
+}
+
+.tiptap-content h1 {
+  font-size: 2.5rem;
+}
+
+.tiptap-content h2 {
+  font-size: 2rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+.tiptap-content h3 {
+  font-size: 1.5rem;
+}
+
+.tiptap-content p {
+  margin-bottom: 1.5rem;
+  color: var(--text-secondary);
+}
+
+.tiptap-content strong,
+.tiptap-content b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tiptap-content a {
+  color: var(--c-unseen);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.2s;
+}
+
+.tiptap-content a:hover {
+  color: #fff;
+}
+
+.tiptap-content ul,
+.tiptap-content ol {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  padding-left: 2rem;
+  color: var(--text-secondary);
+}
+
+.tiptap-content li {
+  margin-bottom: 0.5rem;
+}
+
+.tiptap-content blockquote {
+  border-left: 4px solid var(--border);
+  padding-left: 1.5rem;
+  margin: 2rem 0;
+  font-style: italic;
+  color: var(--text-muted);
+}

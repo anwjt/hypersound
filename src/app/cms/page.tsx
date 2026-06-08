@@ -15,11 +15,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, LogOut, CheckCircle2, Home, Settings, Loader2 } from 'lucide-react';
 import Overview from '@/components/cms/Overview';
 import SettingsEditor from '@/components/cms/SettingsEditor';
+import DiscoverArticleEditor from '@/components/cms/DiscoverArticleEditor';
+import DistributionViewer from '@/components/cms/DistributionViewer';
 
 export default function CMSDashboard() {
   const [artists, setArtists] = useState<any[]>([]);
   const [labels, setLabels] = useState<any[]>([]);
-  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings', data: any} | null>(null);
+  const [discoverArticles, setDiscoverArticles] = useState<any[]>([]);
+  const [distributionSubmissions, setDistributionSubmissions] = useState<any[]>([]);
+  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings' | 'policies' | 'discover_article' | 'distribution_submission', data: any} | null>(null);
   const [loading, setLoading] = useState(true);
   const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -58,23 +62,40 @@ export default function CMSDashboard() {
       const dbLabels: any[] = [];
       labelSnap.forEach((doc) => dbLabels.push({ slug: doc.id, ...doc.data() }));
       
-      const mergedLabels = DEFAULT_LABELS.map(defL => {
-        const dbL = dbLabels.find(l => l.slug === defL.slug);
-        return dbL || defL;
+      const mergedLabels = DEFAULT_LABELS.map(defaultL => {
+        const dbL = dbLabels.find(l => l.slug === defaultL.slug);
+        return dbL || defaultL;
       });
       dbLabels.forEach(dbL => {
         if (!mergedLabels.find(l => l.slug === dbL.slug)) mergedLabels.push(dbL);
       });
-
       setLabels(mergedLabels);
+
+      // Fetch Discover Articles
+      const discoverSnap = await getDocs(collection(db, 'discovery_articles'));
+      const dbDiscover: any[] = [];
+      discoverSnap.forEach((doc) => dbDiscover.push({ slug: doc.id, ...doc.data() }));
+      setDiscoverArticles(dbDiscover);
+
+      // Fetch Distribution Submissions
+      const distributionSnap = await getDocs(collection(db, 'distribution_submissions'));
+      const dbSubmissions: any[] = [];
+      distributionSnap.forEach((doc) => dbSubmissions.push({ slug: doc.id, ...doc.data() }));
+      setDistributionSubmissions(dbSubmissions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
       
       if (selectedEntity) {
         if (selectedEntity.type === 'artist') {
           const updated = mergedArtists.find(a => a.slug === selectedEntity.data.slug);
           setSelectedEntity(updated ? { type: 'artist', data: updated } : null);
-        } else {
+        } else if (selectedEntity.type === 'label') {
           const updated = dbLabels.find(l => l.slug === selectedEntity.data.slug);
           setSelectedEntity(updated ? { type: 'label', data: updated } : null);
+        } else if (selectedEntity.type === 'discover_article') {
+          const updated = dbDiscover.find(a => a.slug === selectedEntity.data.slug);
+          setSelectedEntity(updated ? { type: 'discover_article', data: updated } : null);
+        } else if (selectedEntity.type === 'distribution_submission') {
+          const updated = dbSubmissions.find(s => s.slug === selectedEntity.data.slug);
+          setSelectedEntity(updated ? { type: 'distribution_submission', data: updated } : null);
         }
       }
     } catch (err) {
@@ -106,7 +127,16 @@ export default function CMSDashboard() {
   };
 
   const handleCreateNewLabel = () => {
-    setSelectedEntity({ type: 'label', data: { slug: '', name: '', description: '' } });
+    setSelectedEntity({ type: 'label', data: { name: 'New Label', slug: 'new-label' } });
+  };
+
+  const handleCreateNewDiscoverArticle = () => {
+    setSelectedEntity({ type: 'discover_article', data: { title: '', slug: '' } });
+  };
+
+  const handleEntitySaved = () => {
+    fetchData();
+    setAlertInfo({ title: 'Success!', desc: 'Changes saved successfully.' });
   };
 
   if (!authChecked) {
@@ -143,15 +173,83 @@ export default function CMSDashboard() {
                 <div className="space-y-4">
                   {/* Overview Nav */}
                   <Button 
-                    variant={!selectedEntity ? "secondary" : "ghost"} 
-                    className="w-full justify-start"
+                    variant="ghost" 
+                    className="w-full justify-start font-semibold text-sm mb-2"
                     onClick={() => setSelectedEntity(null)}
                   >
                     <Home className="w-4 h-4 mr-2" /> Overview
                   </Button>
 
-                  <Accordion type="multiple" defaultValue={["artists", "labels"]} className="w-full">
+                  <Accordion type="multiple" defaultValue={["submissions", "artists", "labels", "discover"]} className="w-full">
                   
+                  {/* Distribution Submissions Accordion */}
+                  <AccordionItem value="submissions" className="border-b-0">
+                    <AccordionTrigger className="hover:no-underline hover:bg-accent hover:text-accent-foreground px-3 rounded-md transition-all">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm tracking-wide">Submissions</span>
+                        {distributionSubmissions.filter(s => s.status === 'Pending').length > 0 && (
+                          <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            {distributionSubmissions.filter(s => s.status === 'Pending').length}
+                          </span>
+                        )}
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-2 pb-4">
+                      <div className="flex flex-col gap-1">
+                        {distributionSubmissions.map(sub => (
+                          <button 
+                            key={sub.slug} 
+                            onClick={() => setSelectedEntity({ type: 'distribution_submission', data: sub })}
+                            className={`flex flex-col items-start px-3 py-2 rounded-md text-sm transition-colors ${
+                              selectedEntity?.type === 'distribution_submission' && selectedEntity.data.slug === sub.slug 
+                                ? 'bg-primary text-primary-foreground' 
+                                : 'hover:bg-accent hover:text-accent-foreground'
+                            }`}
+                          >
+                            <span className="font-medium truncate w-full text-left">{sub.trackName}</span>
+                            <span className="text-[10px] opacity-70 tracking-wider mt-0.5">{sub.artistName} • {sub.status || 'Pending'}</span>
+                          </button>
+                        ))}
+                        {distributionSubmissions.length === 0 && (
+                          <div className="px-3 py-2 text-xs text-muted-foreground">No submissions yet</div>
+                        )}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  {/* Discover Articles Accordion */}
+                  <AccordionItem value="discover" className="border-b-0">
+                    <AccordionTrigger className="hover:no-underline hover:bg-accent hover:text-accent-foreground px-3 rounded-md transition-all">
+                      <span className="font-semibold text-sm tracking-wide">Discover Articles</span>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-2 pb-4">
+                      <div className="flex flex-col gap-1">
+                        {discoverArticles.map(article => (
+                          <button 
+                            key={article.slug} 
+                            onClick={() => setSelectedEntity({ type: 'discover_article', data: article })}
+                            className={`flex flex-col items-start px-3 py-2 rounded-md text-sm transition-colors ${
+                              selectedEntity?.type === 'discover_article' && selectedEntity.data.slug === article.slug 
+                                ? 'bg-primary text-primary-foreground' 
+                                : 'hover:bg-accent hover:text-accent-foreground'
+                            }`}
+                          >
+                            <span className="font-medium">{article.title || article.slug}</span>
+                            <span className="text-[10px] opacity-70 tracking-wider mt-0.5">{article.status || 'Draft'}</span>
+                          </button>
+                        ))}
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="mt-2 justify-start text-muted-foreground hover:text-primary"
+                          onClick={handleCreateNewDiscoverArticle}
+                        >
+                          <Plus className="w-4 h-4 mr-2" /> Create New Post
+                        </Button>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+
                   {/* Artists Accordion */}
                   <AccordionItem value="artists" className="border-b-0">
                     <AccordionTrigger className="hover:no-underline hover:bg-accent hover:text-accent-foreground px-3 rounded-md transition-all">
@@ -223,27 +321,17 @@ export default function CMSDashboard() {
                       <span className="font-semibold text-sm tracking-wide flex items-center"><Settings className="w-4 h-4 mr-2" /> Settings</span>
                     </AccordionTrigger>
                     <AccordionContent className="pt-2 pb-4">
-                      <div className="flex flex-col gap-1">
-                        <button 
-                          onClick={() => setSelectedEntity({ type: 'settings', data: 'homepage' })}
-                          className={`flex items-center px-3 py-2 rounded-md text-sm transition-colors ${
-                            selectedEntity?.type === 'settings' && selectedEntity.data === 'homepage' 
-                              ? 'bg-primary text-primary-foreground' 
-                              : 'hover:bg-accent hover:text-accent-foreground'
-                          }`}
-                        >
-                          Homepage Banner
-                        </button>
-                        <button 
-                          onClick={() => setSelectedEntity({ type: 'settings', data: 'general' })}
-                          className={`flex items-center px-3 py-2 rounded-md text-sm transition-colors ${
-                            selectedEntity?.type === 'settings' && selectedEntity.data === 'general' 
-                              ? 'bg-primary text-primary-foreground' 
-                              : 'hover:bg-accent hover:text-accent-foreground'
-                          }`}
-                        >
-                          General Settings
-                        </button>
+                      <div className="space-y-1">
+                        <h2 className="px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2">Configuration</h2>
+                        <Button variant={selectedEntity?.type === 'settings' && selectedEntity?.data?.type === 'homepage' ? 'secondary' : 'ghost'} className="w-full justify-start font-medium" onClick={() => setSelectedEntity({ type: 'settings', data: { type: 'homepage' } })}>
+                          <Settings className="w-4 h-4 mr-3 text-muted-foreground" /> Homepage Banner
+                        </Button>
+                        <Button variant={selectedEntity?.type === 'settings' && selectedEntity?.data?.type === 'general' ? 'secondary' : 'ghost'} className="w-full justify-start font-medium" onClick={() => setSelectedEntity({ type: 'settings', data: { type: 'general' } })}>
+                          <Settings className="w-4 h-4 mr-3 text-muted-foreground" /> General Settings
+                        </Button>
+                        <Button variant={selectedEntity?.type === 'policies' ? 'secondary' : 'ghost'} className="w-full justify-start font-medium" onClick={() => setSelectedEntity({ type: 'policies', data: null })}>
+                          <Settings className="w-4 h-4 mr-3 text-muted-foreground" /> Terms & Policies
+                        </Button>
                       </div>
                     </AccordionContent>
                   </AccordionItem>
@@ -282,14 +370,26 @@ export default function CMSDashboard() {
                 }}
                 onCancel={() => setSelectedEntity(null)}
               />
-            ) : selectedEntity.type === 'settings' ? (
-              <SettingsEditor 
-                key={`settings-${selectedEntity.data}`} 
-                type={selectedEntity.data} 
-                onSaved={() => {
-                  setAlertInfo({ title: 'Success!', desc: 'Settings saved successfully.' });
-                }}
+            ) : selectedEntity.type === 'discover_article' ? (
+                <DiscoverArticleEditor
+                  article={selectedEntity.data}
+                  onClose={() => setSelectedEntity(null)}
+                  onSave={handleEntitySaved}
+                />
+            ) : selectedEntity.type === 'distribution_submission' ? (
+              <DistributionViewer 
+                submission={selectedEntity.data} 
+                onUpdate={fetchData} 
               />
+            ) : selectedEntity.type === 'settings' || selectedEntity.type === 'policies' ? (
+              <>
+                {selectedEntity.type === 'settings' && (
+                  <SettingsEditor type={selectedEntity.data.type} onSaved={() => setAlertInfo({title: 'Success', desc: 'Settings saved successfully!'})} />
+                )}
+                {selectedEntity.type === 'policies' && (
+                  <SettingsEditor type="policies" onSaved={() => setAlertInfo({title: 'Success', desc: 'Policies saved successfully!'})} />
+                )}
+              </>
             ) : null}
           </div>
         </main>

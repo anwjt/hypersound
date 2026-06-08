@@ -76,11 +76,11 @@ export default function DefaultArtistPage({ artist, releases, dict }: { artist: 
             </>
           )}
 
-          {releases.filter(r => r.category === 'Album' || r.category === 'Single').length > 0 && (
+          {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').length > 0 && (
             <>
               <p className={styles.sectionHeader} style={{ marginTop: '3rem' }}>{dict.artist.albumsAndSingles}</p>
               <div className={styles.releasesGrid}>
-                {releases.filter(r => r.category === 'Album' || r.category === 'Single').map((r) => (
+                {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').map((r) => (
                   <ReleaseCard key={r.id} release={r} />
                 ))}
               </div>

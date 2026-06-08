@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { useParams } from 'next/navigation';
 
 interface ArtistSeoBioProps {
   artist: {
@@ -8,15 +11,53 @@ interface ArtistSeoBioProps {
     style: string;
     description?: string;
     bio?: string;
+    translations?: {
+      [key: string]: {
+        bio?: string;
+      };
+    };
   };
   className?: string;
 }
 
 export default function ArtistSeoBio({ artist, className }: ArtistSeoBioProps) {
+  const params = useParams();
+  const lang = (params?.lang as string) || 'en';
   const currentYear = new Date().getFullYear();
   
+  const richBio = artist.translations?.[lang]?.bio || artist.translations?.['en']?.bio;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "MusicGroup",
+    "name": artist.name,
+    "description": artist.description || (typeof richBio === 'string' ? richBio.replace(/<[^>]*>?/gm, '').substring(0, 160) : ''),
+    "genre": artist.style,
+  };
+
+  if (richBio) {
+    return (
+      <section className={`seo-bio-container ${className || ''}`} style={{ marginBottom: '2rem' }}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <div 
+          className="tiptap-content prose prose-invert max-w-none"
+          style={{ color: 'var(--text-secondary)' }}
+          dangerouslySetInnerHTML={{ __html: richBio }}
+        />
+      </section>
+    );
+  }
+
+  // Fallback to old Thai template if no rich text bio exists
   return (
-    <div className={`seo-bio-container ${className || ''}`} style={{ marginBottom: '2rem' }}>
+    <section className={`seo-bio-container ${className || ''}`} style={{ marginBottom: '2rem' }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', color: 'var(--text-primary)' }}>
         ประวัติของ {artist.name} คือใคร?
       </h2>
@@ -38,6 +79,6 @@ export default function ArtistSeoBio({ artist, className }: ArtistSeoBioProps) {
           {artist.bio}
         </div>
       )}
-    </div>
+    </section>
   );
 }

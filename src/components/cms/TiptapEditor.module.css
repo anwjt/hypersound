@@ -1,0 +1,144 @@
+.editorContainer {
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--surface, #111111);
+  color: var(--text, #f0f0f0);
+  display: flex;
+  flex-direction: column;
+}
+
+.menuBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--surface-light, #1e1e1e);
+  border-bottom: 1px solid var(--border, #1e1e1e);
+  flex-wrap: wrap;
+}
+
+.buttonGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.toolbarBtn {
+  background: transparent;
+  border: none;
+  padding: 0.4rem;
+  border-radius: 4px;
+  color: var(--text-secondary, #64748b);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.toolbarBtn:hover {
+  background-color: var(--surface-hover, #2a2a2a);
+  color: var(--text, #f0f0f0);
+}
+
+.toolbarBtn.isActive {
+  background-color: var(--surface-active, #333333);
+  color: var(--text, #f0f0f0);
+}
+
+.toolbarBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border, #cbd5e1);
+  margin: 0 0.25rem;
+}
+
+.editorContentWrapper {
+  padding: 1rem;
+  min-height: 300px;
+  cursor: text;
+  background-color: var(--bg, #0a0a0a);
+  color: var(--text, #f0f0f0);
+}
+
+.prose {
+  outline: none;
+  max-width: none;
+}
+
+/* Tiptap inner content styles */
+.prose :global(.tiptap) {
+  outline: none;
+  min-height: 250px;
+}
+
+.prose :global(.tiptap p.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-subtle, #adb5bd);
+  pointer-events: none;
+  height: 0;
+}
+
+.prose :global(.tiptap > * + *) {
+  margin-top: 0.75em;
+}
+
+.prose :global(.tiptap ul),
+.prose :global(.tiptap ol) {
+  padding: 0 1rem;
+  margin: 1.25rem 1rem 1.25rem 0.4rem;
+}
+
+.prose :global(.tiptap ul) {
+  list-style-type: disc;
+}
+
+.prose :global(.tiptap ol) {
+  list-style-type: decimal;
+}
+
+.prose :global(.tiptap h1),
+.prose :global(.tiptap h2),
+.prose :global(.tiptap h3) {
+  line-height: 1.1;
+  margin-top: 1.5rem;
+  font-weight: 700;
+}
+
+.prose :global(.tiptap h1) {
+  font-size: 1.8rem;
+}
+
+.prose :global(.tiptap h2) {
+  font-size: 1.5rem;
+}
+
+.prose :global(.tiptap h3) {
+  font-size: 1.2rem;
+}
+
+.prose :global(.tiptap blockquote) {
+  padding-left: 1rem;
+  border-left: 3px solid var(--border, #cbd5e1);
+  color: var(--text-secondary, #64748b);
+  font-style: italic;
+}
+
+.prose :global(.tiptap a) {
+  color: var(--primary, #3b82f6);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.prose :global(.tiptap hr) {
+  border: none;
+  border-top: 2px solid var(--border, #cbd5e1);
+  margin: 2rem 0;
+}

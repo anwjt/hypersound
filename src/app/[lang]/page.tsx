@@ -9,6 +9,7 @@ import { db } from '@/lib/firebase'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
+import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
 
 const MARQUEE_ITEMS = [
   'mochix', 'ASAP LABEL',
@@ -174,6 +175,10 @@ export default async function HomePage({ params }: PageProps) {
           </div>
         </section>
 
+        <section style={{ marginTop: '4rem', marginBottom: '2rem' }}>
+          <DistributionCTA keyword="music" />
+        </section>
+
       </main>
 
       {/* Footer */}
@@ -185,9 +190,12 @@ export default async function HomePage({ params }: PageProps) {
           {siteSettings.footerLinks.map((link: any, i: number) => (
             <span key={i}>
               <Link href={link.url}>{link.label}</Link>
-              {i < siteSettings.footerLinks.length - 1 ? ' · ' : ''}
+              {i < siteSettings.footerLinks.length - 1 ? ' · ' : ' · '}
             </span>
           ))}
+          <span>
+            <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
+          </span>
         </span>
       </footer>
     </div>

@@ -61,6 +61,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.9,
       })
     })
+
+    // Add Discovery pSEO Pages
+    const discoverySnap = await getDocs(collection(db, 'discovery_sitemap_queue'))
+    discoverySnap.docs.forEach(doc => {
+      const data = doc.data()
+      sitemapEntries.push({
+        url: `${baseUrl}/discover/${doc.id}`,
+        lastModified: data.lastModified ? new Date(data.lastModified) : new Date(),
+        changeFrequency: 'weekly',
+        priority: 0.7,
+      })
+    })
   } catch (error) {
     console.error('Sitemap generation error:', error)
   }

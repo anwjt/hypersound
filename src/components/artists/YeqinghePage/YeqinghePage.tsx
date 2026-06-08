@@ -79,11 +79,11 @@ export default function YeqinghePage({ artist, releases, dict }: { artist: Artis
             </>
           )}
 
-          {releases.filter(r => r.category === 'Album' || r.category === 'Single').length > 0 && (
+          {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').length > 0 && (
             <>
               <p className={styles.sectionTitle} style={{ marginTop: '3rem' }}>Albums & Singles</p>
               <div className={styles.releasesGrid}>
-                {releases.filter(r => r.category === 'Album' || r.category === 'Single').map((r) => (
+                {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').map((r) => (
                   <ReleaseCard key={r.id} release={r} />
                 ))}
               </div>

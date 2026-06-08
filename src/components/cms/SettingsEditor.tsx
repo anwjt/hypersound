@@ -8,9 +8,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2, Loader2, Save } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+const TiptapEditor = dynamic(() => import('./TiptapEditor'), {
+  ssr: false,
+  loading: () => <div className="h-64 border rounded-md flex items-center justify-center text-muted-foreground bg-muted/20">Loading Editor...</div>
+});
 
 interface SettingsEditorProps {
-  type: 'homepage' | 'general';
+  type: 'homepage' | 'general' | 'policies';
   onSaved: () => void;
 }
 
@@ -36,7 +42,7 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
               heroSubtitle: 'Hypersound Music is a global collective of independent labels shaping the future of pop, electronic, and underground music. From K-Pop to Phonk, from human emotion to artificial precision.',
               marqueeItems: 'mochix, ASAP LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A'
             });
-          } else {
+          } else if (type === 'general') {
             setFormData({
               siteName: 'Hypersound Music',
               estYear: 'EST. 2024',
@@ -48,6 +54,11 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
                 { label: 'UN:SEEN RECORDS', url: '/labels/unseen-records' },
                 { label: 'HypeSound CN Labels', url: '/labels/hypersound-cn-labels' }
               ]
+            });
+          } else if (type === 'policies') {
+            setFormData({
+              terms: '<h1>Terms of Service</h1><p>Welcome to Hypersound Space...</p>',
+              privacy: '<h1>Privacy Policy</h1><p>Your privacy is important to us...</p>',
             });
           }
         }
@@ -110,12 +121,14 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">
-            {type === 'homepage' ? 'Homepage Banner Settings' : 'General Site Settings'}
+            {type === 'homepage' && 'Homepage Banner Settings'}
+            {type === 'general' && 'General Site Settings'}
+            {type === 'policies' && 'Terms & Policies'}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {type === 'homepage' 
-              ? 'Customize the text and marquee on the main landing page.' 
-              : 'Update global website information and footer links.'}
+            {type === 'homepage' && 'Customize the text and marquee on the main landing page.'}
+            {type === 'general' && 'Update global website information and footer links.'}
+            {type === 'policies' && 'Manage your Terms of Service and Privacy Policy pages using the rich text editor.'}
           </p>
         </div>
       </div>
@@ -200,6 +213,36 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
               </div>
             </div>
           </>
+        )}
+
+        {type === 'policies' && (
+          <div className="space-y-10">
+            <div className="space-y-4">
+              <div>
+                <Label className="text-lg font-semibold">Terms of Service</Label>
+                <p className="text-sm text-muted-foreground mb-2">Content for the /terms page.</p>
+              </div>
+              <div className="border rounded-md bg-background">
+                <TiptapEditor 
+                  content={formData.terms || ''} 
+                  onChange={(html) => setFormData((prev: any) => ({ ...prev, terms: html }))} 
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-6 border-t">
+              <div>
+                <Label className="text-lg font-semibold">Privacy Policy</Label>
+                <p className="text-sm text-muted-foreground mb-2">Content for the /privacy page.</p>
+              </div>
+              <div className="border rounded-md bg-background">
+                <TiptapEditor 
+                  content={formData.privacy || ''} 
+                  onChange={(html) => setFormData((prev: any) => ({ ...prev, privacy: html }))} 
+                />
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="flex justify-end pt-6 border-t">

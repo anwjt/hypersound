@@ -76,7 +76,7 @@ export default function MeanPage({ artist, releases, dict }: { artist: Artist; r
             </>
           )}
 
-          {releases.filter(r => r.category === 'Album' || r.category === 'Single').length > 0 && (
+          {releases.filter(r => r.category === 'Album' || r.category === 'Single' || r.category === 'EP').length > 0 && (
             <>
               <p className={styles.sectionHeader} style={{ marginTop: '3rem' }}>Albums & Singles</p>
               <div className={styles.releasesGrid}>
