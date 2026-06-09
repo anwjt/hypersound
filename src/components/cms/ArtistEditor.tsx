@@ -214,7 +214,6 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
       const albums = ytData.albums?.results || [];
       
       const combined = [
-        ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
         ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
         ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
       ];
@@ -320,11 +319,11 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        
-        {/* BASIC INFO TAB */}
-        <div className={`space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 ${activeTab === 'basic' ? 'block' : 'hidden'}`}>
-          
-          <div className="bg-accent/50 p-4 rounded-lg border flex flex-col gap-3">
+       <div className="relative">
+        {/* BASIC TAB */}
+        {activeTab === 'basic' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="bg-accent/50 p-4 rounded-lg border flex flex-col gap-3">
             <Label className="text-sm font-semibold">Auto-fill from YouTube Music</Label>
             <div className="flex gap-2">
               <Input 
@@ -419,12 +418,13 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             <Textarea name="description" value={formData.description} onChange={handleChange} rows={3} required />
             <p className="text-[10px] text-muted-foreground">Displayed on the homepage and top of the artist profile.</p>
           </div>
-
         </div>
+        )}
 
         {/* BIO TAB */}
-        <div className={`space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 ${activeTab === 'bio' ? 'block' : 'hidden'}`}>
-          <div className="space-y-4">
+        {activeTab === 'bio' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label className="text-base">Full Bio (Multilingual)</Label>
               <div className="flex bg-muted p-1 rounded-md">
@@ -452,10 +452,12 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             <p className="text-[10px] text-muted-foreground">Displayed on the artist profile page. If a translation is missing, it will fall back to English or the legacy bio field.</p>
           </div>
         </div>
+        )}
 
         {/* LINKS TAB */}
-        <div className={`space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 ${activeTab === 'links' ? 'block' : 'hidden'}`}>
-          <div className="space-y-4">
+        {activeTab === 'links' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label className="text-base">Streaming Platforms</Label>
               <Button type="button" variant="outline" size="sm" onClick={addPlatform}>
@@ -488,10 +490,12 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             </div>
           </div>
         </div>
+        )}
 
         {/* RELEASES TAB */}
-        <div className={`space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300 ${activeTab === 'releases' ? 'block' : 'hidden'}`}>
-          <div className="space-y-4">
+        {activeTab === 'releases' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label className="text-base">Manual Releases</Label>
               <Button type="button" variant="outline" size="sm" onClick={addRelease}>
@@ -590,6 +594,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             )}
           </div>
         </div>
+        )}
 
         {/* FOOTER ACTIONS */}
         <div className="flex items-center justify-between pt-6 border-t mt-8">
