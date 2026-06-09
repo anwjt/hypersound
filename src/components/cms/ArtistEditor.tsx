@@ -595,6 +595,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
           </div>
         </div>
         )}
+        </div>
 
         {/* FOOTER ACTIONS */}
         <div className="flex items-center justify-between pt-6 border-t mt-8">
