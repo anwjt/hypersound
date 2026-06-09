@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
@@ -17,13 +17,14 @@ import Overview from '@/components/cms/Overview';
 import SettingsEditor from '@/components/cms/SettingsEditor';
 import DiscoverArticleEditor from '@/components/cms/DiscoverArticleEditor';
 import DistributionViewer from '@/components/cms/DistributionViewer';
+import ArtistReorder from '@/components/cms/ArtistReorder';
 
 export default function CMSDashboard() {
   const [artists, setArtists] = useState<any[]>([]);
   const [labels, setLabels] = useState<any[]>([]);
   const [discoverArticles, setDiscoverArticles] = useState<any[]>([]);
   const [distributionSubmissions, setDistributionSubmissions] = useState<any[]>([]);
-  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings' | 'policies' | 'discover_article' | 'distribution_submission', data: any} | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings' | 'policies' | 'discover_article' | 'distribution_submission' | 'artist_reorder', data: any} | null>(null);
   const [loading, setLoading] = useState(true);
   const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -45,6 +46,28 @@ export default function CMSDashboard() {
       dbArtists.forEach(dbA => {
         if (!mergedArtists.find(a => a.slug === dbA.slug)) mergedArtists.push(dbA);
       });
+
+      // Fetch artist_order and sort
+      let orderDoc = null;
+      try {
+        const docRef = doc(db, 'app_settings', 'artist_order');
+        orderDoc = await getDoc(docRef);
+      } catch (e) {
+        console.error('Failed to fetch artist_order:', e);
+      }
+      const customOrder = orderDoc?.exists() ? orderDoc.data().order || [] : [];
+      
+      if (customOrder.length > 0) {
+        mergedArtists.sort((a, b) => {
+          const indexA = customOrder.indexOf(a.slug);
+          const indexB = customOrder.indexOf(b.slug);
+          if (indexA === -1 && indexB === -1) return 0;
+          if (indexA === -1) return 1;
+          if (indexB === -1) return -1;
+          return indexA - indexB;
+        });
+      }
+
       setArtists(mergedArtists);
 
       // Default Labels based on existing labels in the roster
@@ -137,6 +160,10 @@ export default function CMSDashboard() {
   const handleEntitySaved = () => {
     fetchData();
     setAlertInfo({ title: 'Success!', desc: 'Changes saved successfully.' });
+  };
+
+  const handleReorderArtists = () => {
+    setSelectedEntity({ type: 'artist_reorder', data: artists });
   };
 
   if (!authChecked) {
@@ -279,6 +306,14 @@ export default function CMSDashboard() {
                         >
                           <Plus className="w-4 h-4 mr-2" /> Add New Artist
                         </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="mt-1 justify-start text-muted-foreground hover:text-primary"
+                          onClick={handleReorderArtists}
+                        >
+                          <Settings className="w-4 h-4 mr-2" /> Reorder Artists
+                        </Button>
                       </div>
                     </AccordionContent>
                   </AccordionItem>
@@ -390,6 +425,14 @@ export default function CMSDashboard() {
                   <SettingsEditor type="policies" onSaved={() => setAlertInfo({title: 'Success', desc: 'Policies saved successfully!'})} />
                 )}
               </>
+            ) : selectedEntity.type === 'artist_reorder' ? (
+              <ArtistReorder 
+                artists={artists} 
+                onSaved={() => {
+                  fetchData();
+                  setAlertInfo({ title: 'Success!', desc: 'Artist order saved successfully.' });
+                }} 
+              />
             ) : null}
           </div>
         </main>

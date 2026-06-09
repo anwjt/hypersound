@@ -143,6 +143,27 @@ export default async function LabelPage({ params }: PageProps) {
       }
     })
 
+    // Fetch custom order
+    let orderDoc = null
+    try {
+      const docRef = doc(db, 'app_settings', 'artist_order')
+      orderDoc = await getDoc(docRef)
+    } catch (e) {
+      console.error('Failed to fetch artist_order:', e)
+    }
+    const customOrder = orderDoc?.exists() ? orderDoc.data().order || [] : []
+
+    if (customOrder.length > 0) {
+      mergedArtists.sort((a, b) => {
+        const indexA = customOrder.indexOf(a.slug)
+        const indexB = customOrder.indexOf(b.slug)
+        if (indexA === -1 && indexB === -1) return 0
+        if (indexA === -1) return 1
+        if (indexB === -1) return -1
+        return indexA - indexB
+      })
+    }
+
     rosterArtistsForLabel = mergedArtists;
   } catch (err) {
     console.error('Failed to fetch from Firebase:', err)

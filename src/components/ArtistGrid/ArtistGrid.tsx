@@ -1,4 +1,4 @@
-import { collection, getDocs } from 'firebase/firestore'
+import { collection, getDocs, doc, getDoc } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import ArtistCard from '@/components/ArtistCard/ArtistCard'
 import { fetchYTMusicArtist, isYTImageValid } from '@/lib/ytmusic'
@@ -34,6 +34,27 @@ export default async function ArtistGrid() {
         mergedArtists.push(dbA)
       }
     })
+
+    // Fetch custom order
+    let orderDoc = null
+    try {
+      const docRef = doc(db, 'app_settings', 'artist_order')
+      orderDoc = await getDoc(docRef)
+    } catch (e) {
+      console.error('Failed to fetch artist_order:', e)
+    }
+    const customOrder = orderDoc?.exists() ? orderDoc.data().order || [] : []
+
+    if (customOrder.length > 0) {
+      mergedArtists.sort((a, b) => {
+        const indexA = customOrder.indexOf(a.slug)
+        const indexB = customOrder.indexOf(b.slug)
+        if (indexA === -1 && indexB === -1) return 0
+        if (indexA === -1) return 1
+        if (indexB === -1) return -1
+        return indexA - indexB
+      })
+    }
 
     artists = mergedArtists;
   } catch (err) {
