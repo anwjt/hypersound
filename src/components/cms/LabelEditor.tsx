@@ -16,6 +16,11 @@ interface LabelData {
   name: string;
   description: string;
   logo?: string;
+  translations?: {
+    [lang: string]: {
+      description?: string;
+    };
+  };
 }
 
 export default function LabelEditor({ label, onSaved, onCancel }: { label: LabelData, onSaved: () => void, onCancel: () => void }) {
@@ -24,7 +29,16 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
     name: label.name || '',
     description: label.description || '',
     logo: label.logo || '',
+    translations: label.translations || {},
   });
+
+  const [activeLang, setActiveLang] = useState('en');
+  const supportedLangs = [
+    { code: 'en', name: 'English' },
+    { code: 'th', name: 'Thai' },
+    { code: 'zh', name: 'Chinese' },
+    { code: 'ko', name: 'Korean' }
+  ];
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -44,6 +58,23 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleTranslationChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    if (activeLang === 'en') {
+      handleChange(e);
+      return;
+    }
+    setFormData(prev => ({
+      ...prev,
+      translations: {
+        ...prev.translations,
+        [activeLang]: {
+          ...(prev.translations?.[activeLang] || {}),
+          [e.target.name]: e.target.value
+        }
+      }
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -127,10 +158,39 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
           <Input name="logo" value={formData.logo} onChange={handleChange} placeholder="https://..." />
         </div>
 
-        <div className="space-y-2">
-          <Label>Description</Label>
-          <Textarea name="description" value={formData.description} onChange={handleChange} rows={4} required />
-          <p className="text-[10px] text-muted-foreground">Displayed on the label's homepage.</p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Label>Description</Label>
+            <div className="flex gap-2">
+              {supportedLangs.map(lang => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => setActiveLang(lang.code)}
+                  className={`text-xs px-2 py-1 rounded-md transition-colors ${activeLang === lang.code ? 'bg-primary text-primary-foreground font-medium' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}
+                >
+                  {lang.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          <div className="bg-muted/20 p-4 rounded-xl border space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-muted-foreground">
+                Editing: <span className="text-foreground">{supportedLangs.find(l => l.code === activeLang)?.name}</span>
+              </span>
+            </div>
+            <Textarea 
+              name="description" 
+              value={activeLang === 'en' ? formData.description : (formData.translations?.[activeLang]?.description || '')} 
+              onChange={handleTranslationChange} 
+              rows={4} 
+              required={activeLang === 'en'} 
+              placeholder={`Write the label description in ${supportedLangs.find(l => l.code === activeLang)?.name}...`}
+            />
+            {activeLang === 'en' && <p className="text-[10px] text-muted-foreground">This is the default description displayed if a translation is missing.</p>}
+          </div>
         </div>
 
         <div className="flex items-center justify-between pt-6 border-t">

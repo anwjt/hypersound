@@ -2,8 +2,9 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft, Disc3 } from 'lucide-react'
 import { LABEL_ROSTER } from '@/lib/artists'
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore'
+import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { getCachedLabel } from '@/lib/fetchers'
 import ArtistCard from '@/components/ArtistCard/ArtistCard'
 import { Monsieur_La_Doulaise } from 'next/font/google'
 import styles from './label.module.css'
@@ -59,20 +60,37 @@ type PageProps = { params: Promise<{ slug: string, lang: string }> }
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug, lang } = await params
-  const label = LABEL_MAP[slug]
-  if (!label) return { title: 'Label Not Found' }
+  
+  let name = 'Label Not Found';
+  let desc = '';
+
+  const dbLabel = await getCachedLabel(slug);
+  const staticLabel = LABEL_MAP[slug];
+
+  if (dbLabel) {
+    name = dbLabel.name;
+    desc = dbLabel.translations?.[lang]?.description || dbLabel.description || staticLabel?.desc || '';
+  } else if (staticLabel) {
+    name = staticLabel.name;
+    desc = staticLabel.desc;
+  } else {
+    return { title: 'Label Not Found' };
+  }
+
+  // Strip HTML for meta description
+  const cleanDesc = desc.replace(/<[^>]*>?/gm, '').substring(0, 155).trim();
 
   return {
-    title: `${label.name} | HyperSound Space`,
-    description: label.desc,
+    title: `${name} | HyperSound Space`,
+    description: cleanDesc,
     openGraph: {
-      title: `${label.name} | HyperSound Space`,
-      description: label.desc,
+      title: `${name} | HyperSound Space`,
+      description: cleanDesc,
     },
     twitter: {
       card: 'summary',
-      title: `${label.name} | HyperSound Space`,
-      description: label.desc,
+      title: `${name} | HyperSound Space`,
+      description: cleanDesc,
     },
     alternates: {
       languages: {
@@ -88,23 +106,22 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function LabelPage({ params }: PageProps) {
   const { slug, lang } = await params
   const dict = await getDictionary(lang as Locale)
-  let labelData = LABEL_MAP[slug]
+  
+  const staticLabel = LABEL_MAP[slug]
+  const dbLabel = await getCachedLabel(slug);
 
-  if (!labelData) {
-    try {
-      const labelDoc = await getDoc(doc(db, 'labels', slug));
-      if (labelDoc.exists()) {
-        const data = labelDoc.data();
-        labelData = {
-          name: data.name,
-          desc: data.description,
-          mood: 'blank',
-          color: '#333333'
-        };
-      }
-    } catch (err) {
-      console.error('Failed to fetch dynamic label:', err);
-    }
+  let labelData = staticLabel;
+
+  // Merge DB data over static data
+  if (dbLabel) {
+    labelData = {
+      name: dbLabel.name,
+      desc: dbLabel.translations?.[lang]?.description || dbLabel.description || staticLabel?.desc || '',
+      mood: staticLabel?.mood || 'blank',
+      color: staticLabel?.color || '#333333'
+    };
+  } else if (!labelData) {
+    notFound();
   }
 
   if (!labelData) {

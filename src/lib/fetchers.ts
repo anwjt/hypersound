@@ -46,3 +46,17 @@ export const getCachedReleases = unstable_cache(
   ['artist-releases'],
   { revalidate: 3600, tags: ['releases'] }
 );
+
+export const getCachedLabel = unstable_cache(
+  async (slug: string) => {
+    try {
+      const docRef = doc(db, 'labels', slug);
+      const docSnap = await getDoc(docRef);
+      return docSnap.exists() ? docSnap.data() : null;
+    } catch {
+      return null;
+    }
+  },
+  ['label-data'],
+  { revalidate: 3600, tags: ['labels'] }
+);
