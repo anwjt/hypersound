@@ -337,10 +337,14 @@
 }
 
 .description {
-  font-size: 1.125rem;
+  font-size: 1.1rem;
   color: var(--text-secondary);
-  max-width: 600px;
-  line-height: 1.6;
+  max-width: 800px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  opacity: 0.9;
+  font-weight: 400;
+  margin-top: 1rem;
 }
 
 .rosterSection {
