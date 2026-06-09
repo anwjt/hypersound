@@ -92,7 +92,7 @@ export default async function HomePage({ params }: PageProps) {
   };
 
   return (
-    <div>
+    <div className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

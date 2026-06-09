@@ -12,15 +12,26 @@ const DEFAULT_LABELS = [
   'hypersound-cn-labels'
 ]
 
+const locales = ['en', 'th', 'zh', 'ko'];
+
+const getAlternates = (path: string) => {
+  const languages: Record<string, string> = {};
+  locales.forEach(loc => {
+    languages[loc] = `https://hypersound.space/${loc}${path}`;
+  });
+  return { languages };
+};
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://hypersound.space'
   
   const sitemapEntries: MetadataRoute.Sitemap = [
     {
-      url: baseUrl,
+      url: `${baseUrl}/en`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 1.0,
+      alternates: getAlternates('')
     },
   ]
 
@@ -37,10 +48,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     allArtistSlugs.forEach(slug => {
       sitemapEntries.push({
-        url: `${baseUrl}/artists/${slug}`,
+        url: `${baseUrl}/en/artists/${slug}`,
         lastModified: new Date(),
         changeFrequency: 'weekly',
         priority: 0.8,
+        alternates: getAlternates(`/artists/${slug}`)
       })
     })
 
@@ -55,10 +67,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     allLabelSlugs.forEach(slug => {
       sitemapEntries.push({
-        url: `${baseUrl}/labels/${slug}`,
+        url: `${baseUrl}/en/labels/${slug}`,
         lastModified: new Date(),
         changeFrequency: 'monthly',
         priority: 0.9,
+        alternates: getAlternates(`/labels/${slug}`)
       })
     })
 
@@ -67,10 +80,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     discoverySnap.docs.forEach(doc => {
       const data = doc.data()
       sitemapEntries.push({
-        url: `${baseUrl}/discover/${doc.id}`,
+        url: `${baseUrl}/en/discover/${doc.id}`,
         lastModified: data.lastModified ? new Date(data.lastModified) : new Date(),
         changeFrequency: 'weekly',
         priority: 0.7,
+        alternates: getAlternates(`/discover/${doc.id}`)
       })
     })
   } catch (error) {

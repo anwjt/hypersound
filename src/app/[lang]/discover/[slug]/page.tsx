@@ -129,8 +129,27 @@ export default async function DiscoverPage({ params }: PageProps) {
   // Deduplicate and limit to 12 tracks
   const uniqueTracks = Array.from(new Map(allTracks.map(t => [t.id, t])).values()).slice(0, 12)
 
+  // Generate JSON-LD for Article
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: customArticle ? displayTitle : `Discover: ${keywords.join(' ')}`,
+    image: customArticle?.coverImage || `https://hypersound.space/hypersound-wh-logo.png`,
+    datePublished: customArticle?.createdAt || new Date().toISOString(),
+    dateModified: customArticle?.updatedAt || new Date().toISOString(),
+    author: [{
+        '@type': 'Organization',
+        name: 'Hypersound Music',
+        url: 'https://hypersound.space'
+    }]
+  };
+
   return (
     <div className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
           <Link href="/" className={styles.backLink}>
