@@ -52,13 +52,21 @@ export function middleware(request: NextRequest) {
 
   const locale = getLocale(request);
 
+  let response = NextResponse.next();
+
   if (locale) {
-    return NextResponse.redirect(
+    response = NextResponse.redirect(
       new URL(`/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}${request.nextUrl.search}`, request.url)
     );
   }
 
-  return NextResponse.next();
+  // Inject Enterprise SEO and Security Headers
+  response.headers.set('X-Robots-Tag', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+
+  return response;
 }
 
 export const config = {

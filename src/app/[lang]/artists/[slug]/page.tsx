@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { doc, getDoc, collection, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { getCachedArtist, getCachedReleases } from '@/lib/fetchers'
 import type { Metadata } from 'next'
 
 import MochixPage from '@/components/artists/MochixPage/MochixPage'
@@ -17,6 +18,7 @@ import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
+import { MusicGroup, FAQPage, WithContext } from 'schema-dts'
 
 export const revalidate = 0 // Disable cache for artist pages to ensure fresh data
 
@@ -31,10 +33,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   let bioSnippet = '';
 
   try {
-    const docRef = doc(db, 'artists', slug)
-    const docSnap = await getDoc(docRef)
-    if (docSnap.exists()) {
-      const data = docSnap.data()
+    const data = await getCachedArtist(slug);
+    if (data) {
       name = data.name || name
       label = data.label || label
       const translatedBio = data.translations?.[lang]?.bio || data.translations?.['en']?.bio || data.bio;
@@ -93,10 +93,9 @@ export default async function ArtistPage({ params }: PageProps) {
 
   // Try DB first
   try {
-    const docRef = doc(db, 'artists', slug)
-    const docSnap = await getDoc(docRef)
-    if (docSnap.exists()) {
-      artistData = { slug: docSnap.id, ...docSnap.data() }
+    const data = await getCachedArtist(slug)
+    if (data) {
+      artistData = { slug, ...data }
     }
   } catch { /* DB not ready, use roster */ }
 
@@ -228,7 +227,7 @@ export default async function ArtistPage({ params }: PageProps) {
   const genreArray = artist.style ? artist.style.split(',').map((s: string) => s.trim()) : [];
 
   // Generate JSON-LD for Artist
-  const jsonLd = {
+  const jsonLd: WithContext<MusicGroup> = {
     '@context': 'https://schema.org',
     '@type': 'MusicGroup',
     name: artist.name,
@@ -252,7 +251,7 @@ export default async function ArtistPage({ params }: PageProps) {
 
   // Generate FAQ JSON-LD
   const cleanBio = artist.bio ? artist.bio.replace(/<[^>]*>?/gm, '').substring(0, 200) + '...' : `A talented artist under ${artist.label}.`;
-  const faqJsonLd = {
+  const faqJsonLd: WithContext<FAQPage> = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
