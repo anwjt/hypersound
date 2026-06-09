@@ -236,7 +236,6 @@ export default async function ArtistPage({ params }: PageProps) {
     url: `https://hypersound.space/artists/${artist.slug}`,
     genre: genreArray,
     sameAs: sameAsLinks,
-    dateModified: artistData.updatedAt || new Date().toISOString(),
     memberOf: {
       '@type': 'Organization',
       name: artist.label
