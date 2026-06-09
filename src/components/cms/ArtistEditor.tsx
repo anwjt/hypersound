@@ -558,10 +558,33 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
           <div className="space-y-4 pt-4 border-t">
             <div className="flex items-center justify-between">
               <Label className="text-base">YouTube Releases Visibility</Label>
-              <Button type="button" variant="outline" size="sm" onClick={handleFetchReleases} disabled={fetchingReleases}>
-                {fetchingReleases ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Search className="w-4 h-4 mr-2" />} 
-                Fetch Releases
-              </Button>
+              <div className="flex gap-2">
+                {ytReleases.length > 0 && (
+                  <Button 
+                    type="button" 
+                    variant="secondary" 
+                    size="sm" 
+                    onClick={() => {
+                      const allVisible = ytReleases.every(r => !(formData.hiddenReleases || []).includes(r.id));
+                      setFormData(prev => {
+                        const existingHidden = prev.hiddenReleases || [];
+                        const ytReleaseIds = ytReleases.map(r => r.id);
+                        if (allVisible) {
+                          return { ...prev, hiddenReleases: Array.from(new Set([...existingHidden, ...ytReleaseIds])) };
+                        } else {
+                          return { ...prev, hiddenReleases: existingHidden.filter(id => !ytReleaseIds.includes(id)) };
+                        }
+                      });
+                    }}
+                  >
+                    {ytReleases.every(r => !(formData.hiddenReleases || []).includes(r.id)) ? 'Deselect All' : 'Select All'}
+                  </Button>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={handleFetchReleases} disabled={fetchingReleases}>
+                  {fetchingReleases ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Search className="w-4 h-4 mr-2" />} 
+                  Fetch Releases
+                </Button>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground">Fetch the latest releases from YouTube and choose which ones to show on the profile. Unchecked items will be hidden.</p>
 
