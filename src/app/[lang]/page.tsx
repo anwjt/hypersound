@@ -84,7 +84,7 @@ export default async function HomePage({ params }: PageProps) {
 
   const jsonLd: WithContext<Organization> = {
     '@context': 'https://schema.org',
-    '@type': 'MusicOrganization',
+    '@type': 'Organization',
     name: siteSettings.siteName,
     url: `https://${siteSettings.domain}`,
     logo: `https://${siteSettings.domain}/logo.png`, // Optional: Update if you have an exact logo URL
