@@ -10,7 +10,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
 import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
-import { MusicOrganization, WithContext } from 'schema-dts'
+import { Organization, WithContext } from 'schema-dts'
 
 const MARQUEE_ITEMS = [
   'mochix', 'ASAP LABEL',
@@ -82,7 +82,7 @@ export default async function HomePage({ params }: PageProps) {
   // Duplicate for seamless loop
   const allItems = [...marqueeArray, ...marqueeArray]
 
-  const jsonLd: WithContext<MusicOrganization> = {
+  const jsonLd: WithContext<Organization> = {
     '@context': 'https://schema.org',
     '@type': 'MusicOrganization',
     name: siteSettings.siteName,
