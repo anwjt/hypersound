@@ -9,8 +9,9 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/cms', '/api/'],
       },
       {
-        userAgent: 'Google-Extended',
+        userAgent: ['GPTBot', 'ChatGPT-User', 'Google-Extended', 'anthropic-ai', 'Claude-Web', 'PerplexityBot', 'Applebot-Extended', 'Omgili', 'CCBot'],
         allow: '/',
+        disallow: ['/cms', '/api/'],
       }
     ],
     sitemap: 'https://hypersound.space/sitemap.xml',
