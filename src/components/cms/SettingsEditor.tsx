@@ -45,7 +45,7 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
           } else if (type === 'general') {
             setFormData({
               siteName: 'Hypersound Music',
-              estYear: 'EST. 2024',
+              estYear: 'EST. 2025',
               domain: 'hypersound.space',
               copyright: 'Hypersound Music · All rights reserved',
               footerLinks: [

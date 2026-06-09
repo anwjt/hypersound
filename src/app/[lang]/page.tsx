@@ -53,7 +53,7 @@ export default async function HomePage({ params }: PageProps) {
   };
   let siteSettings = {
     siteName: 'Hypersound Music',
-    estYear: 'EST. 2024',
+    estYear: 'EST. 2025',
     domain: 'hypersound.space',
     copyright: 'Hypersound Music · All rights reserved',
     footerLinks: [
