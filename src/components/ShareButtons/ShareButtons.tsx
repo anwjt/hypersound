@@ -25,18 +25,27 @@ export default function ShareButtons({ title }: { title: string }) {
   }, []);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(url);
+    const shareUrl = new URL(url);
+    shareUrl.searchParams.set('utm_source', 'clipboard');
+    shareUrl.searchParams.set('utm_medium', 'social_share');
+    navigator.clipboard.writeText(shareUrl.toString());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleTwitter = () => {
-    const text = encodeURIComponent(`Check out this article: ${title} on HyperSound Space\n${url}`);
+    const shareUrl = new URL(url);
+    shareUrl.searchParams.set('utm_source', 'twitter');
+    shareUrl.searchParams.set('utm_medium', 'social_share');
+    const text = encodeURIComponent(`Check out this article: ${title} on HyperSound Space\n${shareUrl.toString()}`);
     window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
   };
 
   const handleFacebook = () => {
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
+    const shareUrl = new URL(url);
+    shareUrl.searchParams.set('utm_source', 'facebook');
+    shareUrl.searchParams.set('utm_medium', 'social_share');
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl.toString())}`, '_blank');
   };
 
   return (

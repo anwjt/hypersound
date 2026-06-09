@@ -166,12 +166,12 @@ export default async function HomePage({ params }: PageProps) {
             <span className={styles.sectionCount}>06 {dict.home.divisions}</span>
           </div>
           <div className={styles.labelButtonsGrid}>
-            <Link href="/labels/asap-label" className={styles.labelButton}>ASAP LABEL</Link>
-            <Link href="/labels/drxamcore-lab" className={styles.labelButton}>DRXAMCORE LAB</Link>
-            <Link href="/labels/unseen-records" className={styles.labelButton}>UN:SEEN RECORDS</Link>
-            <Link href="/labels/hypersound-cn-labels" className={styles.labelButton}>HypeSound CN</Link>
-            <Link href="/labels/m3an-division" className={styles.labelButton}>M3AN Division</Link>
-            <Link href="/labels/kagi-division" className={styles.labelButton}>Kagi Division</Link>
+            <Link href="/labels/asap-label?ref=home_labels" className={styles.labelButton}>ASAP LABEL</Link>
+            <Link href="/labels/drxamcore-lab?ref=home_labels" className={styles.labelButton}>DRXAMCORE LAB</Link>
+            <Link href="/labels/unseen-records?ref=home_labels" className={styles.labelButton}>UN:SEEN RECORDS</Link>
+            <Link href="/labels/hypersound-cn-labels?ref=home_labels" className={styles.labelButton}>HypeSound CN</Link>
+            <Link href="/labels/m3an-division?ref=home_labels" className={styles.labelButton}>M3AN Division</Link>
+            <Link href="/labels/kagi-division?ref=home_labels" className={styles.labelButton}>Kagi Division</Link>
           </div>
         </section>
 
@@ -189,12 +189,12 @@ export default async function HomePage({ params }: PageProps) {
         <span className={styles.footerRight}>
           {siteSettings.footerLinks.map((link: any, i: number) => (
             <span key={i}>
-              <Link href={link.url}>{link.label}</Link>
+              <Link href={`${link.url}?ref=footer`}>{link.label}</Link>
               {i < siteSettings.footerLinks.length - 1 ? ' · ' : ' · '}
             </span>
           ))}
           <span>
-            <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
+            <Link href="/terms?ref=footer">Terms</Link> · <Link href="/privacy?ref=footer">Privacy</Link>
           </span>
         </span>
       </footer>

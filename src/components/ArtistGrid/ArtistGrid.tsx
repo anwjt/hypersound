@@ -97,6 +97,7 @@ export default async function ArtistGrid() {
           label={artist.label}
           style={artist.style}
           image={artist.image}
+          refParam="home_grid"
         />
       ))}
     </>

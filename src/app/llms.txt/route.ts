@@ -50,12 +50,12 @@ export async function GET(req: NextRequest) {
         const cleanBio = (artist.bio || artist.description).replace(/<[^>]*>?/gm, '');
         markdown += `- **Bio:** ${cleanBio}\n`;
       }
-      markdown += `- **Profile URL:** https://hypersound.space/en/artists/${artist.slug}\n\n`;
+      markdown += `- **Profile URL:** https://hypersound.space/en/artists/${artist.slug}?utm_source=ai_bot&utm_medium=llm\n\n`;
     });
 
     // 3. Official Links
     markdown += `## Official Links\n\n`;
-    markdown += `- **Website:** https://hypersound.space\n`;
+    markdown += `- **Website:** https://hypersound.space?utm_source=ai_bot&utm_medium=llm\n`;
 
     return new NextResponse(markdown, {
       status: 200,

@@ -8,14 +8,17 @@ interface ArtistCardProps {
   label: string
   style: string
   image?: string | null
+  refParam?: string
 }
 
-export default function ArtistCard({ slug, name, label, style, image }: ArtistCardProps) {
+export default function ArtistCard({ slug, name, label, style, image, refParam }: ArtistCardProps) {
   // For Chinese names, use the Chinese character as initial
   const initial = slug === 'yeqinghe' ? '叶' : name.charAt(0).toUpperCase()
 
+  const href = refParam ? `/artists/${slug}?ref=${refParam}` : `/artists/${slug}`;
+
   return (
-    <Link href={`/artists/${slug}`} className={styles.card} data-artist={slug}>
+    <Link href={href} className={styles.card} data-artist={slug}>
       <div className={styles.imageArea}>
         {image ? (
           <Image

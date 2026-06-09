@@ -39,8 +39,8 @@ export async function GET() {
       xml += `
   <item>
     <title><![CDATA[${article.title}]]></title>
-    <link>${baseUrl}/en/discover/${article.id}</link>
-    <guid>${baseUrl}/en/discover/${article.id}</guid>
+    <link>${baseUrl}/en/discover/${article.id}?utm_source=rss_feed&amp;utm_medium=rss</link>
+    <guid>${baseUrl}/en/discover/${article.id}?utm_source=rss_feed&amp;utm_medium=rss</guid>
     <pubDate>${pubDate}</pubDate>
     <description><![CDATA[${cleanDesc}]]></description>
     ${article.coverImage ? `<media:content url="${article.coverImage}" medium="image" />` : ''}
