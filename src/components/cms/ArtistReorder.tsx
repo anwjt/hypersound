@@ -76,6 +76,7 @@ export default function ArtistReorder({ artists, onSaved }: ArtistReorderProps) 
                     <div
                       ref={provided.innerRef}
                       {...provided.draggableProps}
+                      style={provided.draggableProps.style as React.CSSProperties}
                       className={`flex items-center gap-3 p-3 border rounded-md transition-colors ${
                         snapshot.isDragging ? 'bg-accent border-primary/50 shadow-md' : 'bg-background hover:bg-accent/50'
                       }`}
