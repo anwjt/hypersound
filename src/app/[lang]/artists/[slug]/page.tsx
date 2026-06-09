@@ -184,6 +184,24 @@ export default async function ArtistPage({ params }: PageProps) {
       browseId: track.browseId || null,
     }))
 
+    // Deduplicate by title (prefer Albums/Singles over Songs)
+    const priorityCategories = ['Album', 'Single', 'EP'];
+    releases.sort((a, b) => {
+      const aPriority = priorityCategories.includes(a.category) ? 1 : 0;
+      const bPriority = priorityCategories.includes(b.category) ? 1 : 0;
+      return bPriority - aPriority;
+    });
+    const seenTitles = new Set();
+    const deduped = [];
+    for (const r of releases) {
+      const normalizedTitle = r.title.toLowerCase().trim();
+      if (!seenTitles.has(normalizedTitle)) {
+        seenTitles.add(normalizedTitle);
+        deduped.push(r);
+      }
+    }
+    releases = deduped;
+
     // Filter out hidden releases
     if (artistData.hiddenReleases && Array.isArray(artistData.hiddenReleases)) {
       releases = releases.filter(r => !artistData.hiddenReleases.includes(r.id))

@@ -5,8 +5,10 @@ import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Trash2, Search, Loader2, CheckCircle2, AlertTriangle, User, FileText, LinkIcon, Music } from 'lucide-react';
 import { LABEL_ROSTER } from '@/lib/artists';
@@ -217,7 +219,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
         ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
       ];
       
-      const formattedReleases = combined.map((track: any) => ({
+      let formattedReleases = combined.map((track: any) => ({
         id: track.videoId || track.browseId || track.title,
         title: track.title,
         type: track.enrichedCategory || track.type || track._category,
@@ -225,7 +227,24 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
         releaseDate: track.year || '',
         coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
       }));
-      setYtReleases(formattedReleases);
+
+      // Deduplicate by title (prefer Albums/Singles over Songs)
+      const priorityCategories = ['Album', 'Single', 'EP'];
+      formattedReleases.sort((a, b) => {
+        const aPriority = priorityCategories.includes(a.category) ? 1 : 0;
+        const bPriority = priorityCategories.includes(b.category) ? 1 : 0;
+        return bPriority - aPriority;
+      });
+      const seenTitles = new Set();
+      const deduped = [];
+      for (const r of formattedReleases) {
+        const normalizedTitle = r.title.toLowerCase().trim();
+        if (!seenTitles.has(normalizedTitle)) {
+          seenTitles.add(normalizedTitle);
+          deduped.push(r);
+        }
+      }
+      setYtReleases(deduped);
     } catch (err: any) {
       setError(err.message || 'Failed to fetch releases.');
     } finally {
@@ -425,6 +444,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             </div>
             <div className="border rounded-md bg-background">
               <TiptapEditor 
+                key={activeBioLang}
                 content={formData.translations?.[activeBioLang]?.bio || ''} 
                 onChange={handleBioChange} 
               />
@@ -547,11 +567,10 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
                   const isHidden = (formData.hiddenReleases || []).includes(release.id);
                   return (
                     <div key={release.id} className="flex items-center p-3 hover:bg-accent/50 transition-colors">
-                      <input 
-                        type="checkbox" 
-                        className="w-4 h-4 mr-4 rounded border-gray-300 accent-primary"
+                      <Checkbox 
+                        className="mr-4"
                         checked={!isHidden}
-                        onChange={() => toggleReleaseVisibility(release.id)}
+                        onCheckedChange={() => toggleReleaseVisibility(release.id)}
                       />
                       {release.coverArt ? (
                         <img src={release.coverArt} alt="" className="w-10 h-10 object-cover rounded mr-4" />
