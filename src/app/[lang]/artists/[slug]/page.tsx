@@ -250,6 +250,39 @@ export default async function ArtistPage({ params }: PageProps) {
     }))
   }
 
+  // Generate FAQ JSON-LD
+  const cleanBio = artist.bio ? artist.bio.replace(/<[^>]*>?/gm, '').substring(0, 200) + '...' : `A talented artist under ${artist.label}.`;
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `Who is ${artist.name}?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: cleanBio
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `What genre of music does ${artist.name} make?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: artist.style ? `${artist.name} produces ${artist.style} music.` : `${artist.name} produces various styles of modern music.`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `What label is ${artist.name} signed to?`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `${artist.name} is part of ${artist.label || 'Hypersound Music'}.`
+        }
+      }
+    ]
+  };
+
   // Route to the correct page component
   let ContentComponent;
   switch (slug) {
@@ -278,6 +311,10 @@ export default async function ArtistPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
       {ContentComponent}
     </>

@@ -12,6 +12,7 @@ import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import ShareButtons from '@/components/ShareButtons/ShareButtons'
 import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
+import { autoLinkContent } from '@/lib/autoLinker'
 import styles from './discover.module.css'
 
 export const revalidate = 0
@@ -125,6 +126,29 @@ export default async function DiscoverPage({ params }: PageProps) {
       image: imageUrl || generateAvatar(artist.name)
     })
   }
+
+  // Generate Auto-Links Dictionary
+  const autoLinksDict: Record<string, string> = {};
+  
+  // Add Artists to dict
+  const allDbArtistsSnap = await getDocs(collection(db, 'artists'));
+  allDbArtistsSnap.docs.forEach(doc => {
+    const data = doc.data();
+    if (data.name) autoLinksDict[data.name] = `/${lang}/artists/${doc.id}`;
+  });
+  LABEL_ROSTER.forEach(artist => {
+    autoLinksDict[artist.name] = `/${lang}/artists/${artist.slug}`;
+  });
+
+  // Add Labels to dict
+  const allDbLabelsSnap = await getDocs(collection(db, 'labels'));
+  allDbLabelsSnap.docs.forEach(doc => {
+    const data = doc.data();
+    if (data.name) autoLinksDict[data.name] = `/${lang}/labels/${doc.id}`;
+  });
+  
+  // Apply Auto-Linker
+  const linkedContent = autoLinkContent(displayContent, autoLinksDict);
   
   // Deduplicate and limit to 12 tracks
   const uniqueTracks = Array.from(new Map(allTracks.map(t => [t.id, t])).values()).slice(0, 12)
@@ -188,7 +212,7 @@ export default async function DiscoverPage({ params }: PageProps) {
             <div className="seo-topic-hub-intro" style={{ marginTop: '1.5rem', marginBottom: '2rem' }}>
               <div 
                 className="tiptap-content prose prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: displayContent }}
+                dangerouslySetInnerHTML={{ __html: linkedContent }}
               />
             </div>
           ) : (

@@ -3,6 +3,8 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(req: NextRequest) {
   let markdown = `# Hypersound Music\n\n`;
   markdown += `> A forward-thinking music collective. Many artists. One vision. Where Sound Becomes Identity.\n\n`;
