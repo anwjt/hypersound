@@ -12,19 +12,20 @@ import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, LogOut, CheckCircle2, Home, Settings, Loader2 } from 'lucide-react';
+import { Plus, LogOut, CheckCircle2, Home, Settings, Loader2, Search } from 'lucide-react';
 import Overview from '@/components/cms/Overview';
 import SettingsEditor from '@/components/cms/SettingsEditor';
 import DiscoverArticleEditor from '@/components/cms/DiscoverArticleEditor';
 import DistributionViewer from '@/components/cms/DistributionViewer';
 import ArtistReorder from '@/components/cms/ArtistReorder';
+import KeywordQueue from '@/components/cms/KeywordQueue';
 
 export default function CMSDashboard() {
   const [artists, setArtists] = useState<any[]>([]);
   const [labels, setLabels] = useState<any[]>([]);
   const [discoverArticles, setDiscoverArticles] = useState<any[]>([]);
   const [distributionSubmissions, setDistributionSubmissions] = useState<any[]>([]);
-  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings' | 'policies' | 'discover_article' | 'distribution_submission' | 'artist_reorder', data: any} | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState<{type: 'artist' | 'label' | 'settings' | 'policies' | 'discover_article' | 'distribution_submission' | 'artist_reorder' | 'keyword_queue', data: any} | null>(null);
   const [loading, setLoading] = useState(true);
   const [alertInfo, setAlertInfo] = useState<{title: string, desc: string} | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -153,8 +154,8 @@ export default function CMSDashboard() {
     setSelectedEntity({ type: 'label', data: { name: 'New Label', slug: 'new-label' } });
   };
 
-  const handleCreateNewDiscoverArticle = () => {
-    setSelectedEntity({ type: 'discover_article', data: { title: '', slug: '' } });
+  const handleCreateNewDiscoverArticle = (prefilledSlug?: string) => {
+    setSelectedEntity({ type: 'discover_article', data: { title: '', slug: prefilledSlug || '' } });
   };
 
   const handleEntitySaved = () => {
@@ -205,6 +206,14 @@ export default function CMSDashboard() {
                     onClick={() => setSelectedEntity(null)}
                   >
                     <Home className="w-4 h-4 mr-2" /> Overview
+                  </Button>
+
+                  <Button 
+                    variant={selectedEntity?.type === 'keyword_queue' ? 'secondary' : 'ghost'} 
+                    className="w-full justify-start font-semibold text-sm mb-2"
+                    onClick={() => setSelectedEntity({ type: 'keyword_queue', data: null })}
+                  >
+                    <Search className="w-4 h-4 mr-2" /> Keyword Trends
                   </Button>
 
                   <Accordion type="multiple" defaultValue={["submissions", "artists", "labels", "discover"]} className="w-full">
@@ -269,7 +278,7 @@ export default function CMSDashboard() {
                           variant="ghost" 
                           size="sm" 
                           className="mt-2 justify-start text-muted-foreground hover:text-primary"
-                          onClick={handleCreateNewDiscoverArticle}
+                          onClick={() => handleCreateNewDiscoverArticle()}
                         >
                           <Plus className="w-4 h-4 mr-2" /> Create New Post
                         </Button>
@@ -383,6 +392,8 @@ export default function CMSDashboard() {
           <div className="max-w-4xl mx-auto">
             {!selectedEntity ? (
               <Overview artists={artists} labels={labels} />
+            ) : selectedEntity.type === 'keyword_queue' ? (
+              <KeywordQueue onSelectKeyword={(slug) => handleCreateNewDiscoverArticle(slug)} />
             ) : selectedEntity.type === 'artist' ? (
               <ArtistEditor 
                 key={`artist-${selectedEntity.data.slug || 'new'}`} 
