@@ -300,15 +300,15 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
   };
 
   return (
-    <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6 space-y-8">
-      <div className="flex items-center justify-between border-b pb-4">
+    <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6">
+      <div className="flex items-center justify-between border-b pb-4 mb-6">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{artist.name ? `Editing: ${artist.name}` : 'New Artist'}</h2>
           <p className="text-sm text-muted-foreground mt-1">Manage artist profile details, streaming links, and database metadata.</p>
         </div>
       </div>
 
-      {error && <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-md border border-destructive/20">{error}</div>}
+      {error && <div className="p-3 mb-6 bg-destructive/10 text-destructive text-sm rounded-md border border-destructive/20">{error}</div>}
       
       {/* Navigation Tabs */}
       <div className="flex border-b overflow-x-auto mb-6">
