@@ -48,6 +48,7 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: [
       'https://hypersound.space/sitemap.xml',
       'https://hypersound.space/llms.txt',
+      'https://hypersound.space/llms-full.txt',
       'https://hypersound.space/feed.xml'
     ],
   }

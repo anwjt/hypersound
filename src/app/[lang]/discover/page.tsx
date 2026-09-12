@@ -7,7 +7,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import DiscoverInteractive from '@/components/DiscoverInteractive/DiscoverInteractive'
 import styles from './[slug]/discover.module.css'
 
-export const revalidate = 0
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Discover Topics | HyperSound Space',

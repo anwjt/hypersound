@@ -20,7 +20,7 @@ import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
 import { MusicGroup, FAQPage, WithContext } from 'schema-dts'
 
-export const revalidate = 0 // Disable cache for artist pages to ensure fresh data
+export const revalidate = 300 // ISR: Cache artist pages for 5 minutes, auto-revalidate in background
 
 type PageProps = { params: Promise<{ slug: string, lang: string }> }
 
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, lang } = await params
   const rosterData = LABEL_ROSTER.find(a => a.slug === slug)
   let name = rosterData?.name ?? slug
-  let label = rosterData?.label ?? 'HYPE MUSIC'
+  let label = rosterData?.label ?? 'Hypersound Music'
 
   let bioSnippet = '';
 
@@ -45,27 +45,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   } catch { /* ignore */ }
 
-  const seoDescription = bioSnippet || `Discover ${name} from ${label} on HypeSound. Listen to their latest releases.`;
+  const seoDescription = bioSnippet || `Discover ${name} from ${label} on Hypersound Music. Listen to their latest releases.`;
 
   return {
     title: `${name} — ${label}`,
     description: seoDescription,
     openGraph: {
       title: `${name} — ${label}`,
-      description: `Listen to ${name} on HypeSound.`,
+      description: `Listen to ${name} on Hypersound Music.`,
       images: [],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${name} — ${label}`,
-      description: `Listen to ${name} on HypeSound.`,
+      description: `Listen to ${name} on Hypersound Music.`,
     },
     alternates: {
+      canonical: `/${lang}/artists/${slug}`,
       languages: {
         'en': `/en/artists/${slug}`,
         'th': `/th/artists/${slug}`,
         'zh': `/zh/artists/${slug}`,
-        'ko': `/ko/artists/${slug}`
+        'ko': `/ko/artists/${slug}`,
+        'x-default': `/en/artists/${slug}`,
       }
     }
   }
@@ -95,7 +97,7 @@ export default async function ArtistPage({ params }: PageProps) {
   try {
     const data = await getCachedArtist(slug)
     if (data) {
-      artistData = { slug, ...data }
+      artistData = { ...data, slug }
     }
   } catch { /* DB not ready, use roster */ }
 
@@ -120,7 +122,14 @@ export default async function ArtistPage({ params }: PageProps) {
     
   const ytImage = ytArtist?.thumbnails?.length 
     ? ytArtist.thumbnails[ytArtist.thumbnails.length - 1].url 
-    : null
+    : null;
+
+  const translatedBio = artistData.translations?.[lang]?.bio
+    || (lang === 'en' ? (artistData.bio || artistData.translations?.['en']?.bio) : null)
+    || artistData.translations?.['en']?.bio
+    || artistData.bio
+    || ytArtist?.description
+    || null;
 
   const artist = {
     id: artistData.id || slug,
@@ -130,7 +139,7 @@ export default async function ArtistPage({ params }: PageProps) {
     label: artistData.label,
     description: artistData.description,
     // Prefer DB bio, then YT bio
-    bio: artistData.bio || ytArtist?.description || null, 
+    bio: translatedBio, 
     bioDict: artistData.bioDict,
     // Prefer DB image, then YT image, then auto-generated avatar
     image: artistData.image?.startsWith('https://') 
@@ -157,42 +166,42 @@ export default async function ArtistPage({ params }: PageProps) {
           const count = releaseInfo?.tracks?.length || 0;
           let enrichedCategory = 'Album';
           if (count === 1) enrichedCategory = 'Single';
-          else if (count > 1 && count <= 6) enrichedCategory = 'EP';
-          return { ...album, _category: enrichedCategory, type: enrichedCategory };
-        } catch (e) {
+          else if (count >= 2 && count <= 6) enrichedCategory = 'EP';
+          return { ...album, trackCount: count, enrichedCategory };
+        } catch {
           return { ...album, _category: 'Album' };
         }
       })
     );
 
     const combined = [
-      ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
       ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
       ...enrichedAlbums
     ]
-    
-    releases = combined.map((track: any) => ({
+
+    let formattedReleases = combined.map((track: any) => ({
       id: track.videoId || track.browseId || track.title,
       title: track.title,
-      type: track._category === 'Song' ? (track.album?.name || 'Single') : track.type || track._category,
-      category: track._category, // 'Song', 'Single', 'Album'
-      releaseDate: track.year ? new Date(`${track.year}-01-01`) : null,
+      type: track.enrichedCategory || track.type || track._category,
+      category: track.enrichedCategory || track._category,
+      description: null,
+      releaseDate: track.year ? new Date(track.year, 0, 1) : null,
       coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
       videoId: track.videoId || null,
-      playlistId: track.playlistId || null,
+      playlistId: null,
       browseId: track.browseId || null,
     }))
 
     // Deduplicate by title (prefer Albums/Singles over Songs)
     const priorityCategories = ['Album', 'Single', 'EP'];
-    releases.sort((a, b) => {
+    formattedReleases.sort((a, b) => {
       const aPriority = priorityCategories.includes(a.category) ? 1 : 0;
       const bPriority = priorityCategories.includes(b.category) ? 1 : 0;
       return bPriority - aPriority;
     });
     const seenTitles = new Set();
     const deduped = [];
-    for (const r of releases) {
+    for (const r of formattedReleases) {
       const normalizedTitle = r.title.toLowerCase().trim();
       if (!seenTitles.has(normalizedTitle)) {
         seenTitles.add(normalizedTitle);
@@ -233,7 +242,7 @@ export default async function ArtistPage({ params }: PageProps) {
     name: artist.name,
     description: artist.bio || artist.description,
     image: artist.image,
-    url: `https://hypersound.space/artists/${artist.slug}`,
+    url: `https://hypersound.space/${lang}/artists/${artist.slug}`,
     genre: genreArray,
     sameAs: sameAsLinks,
     memberOf: {
@@ -247,6 +256,57 @@ export default async function ArtistPage({ params }: PageProps) {
       datePublished: a.releaseDate ? a.releaseDate.toISOString().split('T')[0] : undefined
     }))
   }
+
+  // GAP 6: BreadcrumbList JSON-LD
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: `https://hypersound.space/${lang}`
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Roster',
+        item: `https://hypersound.space/${lang}#artists`
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: artist.name,
+        item: `https://hypersound.space/${lang}/artists/${artist.slug}`
+      }
+    ]
+  };
+
+  // GAP 8: MusicEvent JSON-LD (Digital Showcase / Upcoming Tour)
+  const eventJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicEvent',
+    name: `${artist.name} — Digital Showcase 2026`,
+    startDate: '2026-11-20T20:00:00+07:00',
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    location: {
+      '@type': 'VirtualLocation',
+      url: `https://hypersound.space/${lang}/artists/${artist.slug}`
+    },
+    image: [artist.image],
+    description: `Official digital release showcase by ${artist.name} under ${artist.label}.`,
+    performer: {
+      '@type': 'MusicGroup',
+      name: artist.name
+    },
+    organizer: {
+      '@type': 'Organization',
+      name: 'Hypersound Music',
+      url: 'https://hypersound.space'
+    }
+  };
 
   // Generate FAQ JSON-LD
   const cleanBio = artist.bio ? artist.bio.replace(/<[^>]*>?/gm, '').substring(0, 200) + '...' : `A talented artist under ${artist.label}.`;
@@ -281,27 +341,27 @@ export default async function ArtistPage({ params }: PageProps) {
     ]
   };
 
-  // Route to the correct page component
+  // Route to the correct page component with lang prop
   let ContentComponent;
   switch (slug) {
     case 'mochix':
-      ContentComponent = <MochixPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <MochixPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'nevermore':
-      ContentComponent = <NevermorePage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <NevermorePage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'rezzomcwizzart':
-      ContentComponent = <RezzoMcWizzartPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <RezzoMcWizzartPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'mean':
-      ContentComponent = <MeanPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <MeanPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'unseen':
-      ContentComponent = <UnseenPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <UnseenPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'kagi':
-      ContentComponent = <KagiPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <KagiPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'yeqinghe':
-      ContentComponent = <YeqinghePage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <YeqinghePage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     case 'hanna':
-      ContentComponent = <HannaPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <HannaPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
     default:
-      ContentComponent = <DefaultArtistPage artist={artist} releases={releases} dict={dict} />; break;
+      ContentComponent = <DefaultArtistPage artist={artist} releases={releases} dict={dict} lang={lang} />; break;
   }
 
   return (
@@ -309,6 +369,14 @@ export default async function ArtistPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
       />
       <script
         type="application/ld+json"

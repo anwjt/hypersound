@@ -6,12 +6,15 @@ import { ArrowLeft, Disc3 } from 'lucide-react'
 import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
 import ArtistSeoBio from '@/components/artists/ArtistSeoBio'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
+import RelatedArtists from '@/components/RelatedArtists/RelatedArtists'
 import styles from './nevermore.module.css'
 
 interface Artist {
   id: string; slug: string; name: string; fullName: string
   label: string; description: string; bio?: string | null
   image?: string | null; style: string
+  translations?: any
+  platformLinks?: any[]
 }
 interface Release {
   id: string; title: string; type: string; category?: string
@@ -20,7 +23,7 @@ interface Release {
   playlistId?: string | null; browseId?: string | null
 }
 
-export default function NevermorePage({ artist, releases, dict }: { artist: Artist; releases: Release[]; dict?: any }) {
+export default function NevermorePage({ artist, releases, dict, lang = 'en' }: { artist: Artist; releases: Release[]; dict?: any; lang?: string }) {
   const styleTags = artist.style.split('/').map(s => s.trim())
 
   return (
@@ -31,7 +34,7 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
 
       <nav className={styles.nav}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link href="/">
+          <Link href={`/${lang}`}>
             <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
           </Link>
         </div>
@@ -51,19 +54,11 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
               <span key={tag} className={styles.styleTag}>{tag}</span>
             ))}
           </div>
-          <ArtistSeoBio artist={artist as any} /><PlatformLinks links={(artist as any).platformLinks} />
+          <ArtistSeoBio artist={artist as any} lang={lang} />
+          <PlatformLinks links={artist.platformLinks} />
         </div>
 
         <div className={styles.divider} />
-
-        {artist.bio && (
-          <section className={styles.bioSection}>
-            <p className={styles.sectionTitle}>PROFILE</p>
-            <div className={styles.bioCard}>
-              <p>{artist.bio}</p>
-            </div>
-          </section>
-        )}
 
         <section className={styles.releasesSection}>
           <p className={styles.sectionTitle}>RELEASES</p>
@@ -77,6 +72,9 @@ export default function NevermorePage({ artist, releases, dict }: { artist: Arti
             <div className={styles.emptyState}>// NO RELEASES FOUND</div>
           )}
         </section>
+
+        {/* Related Artists (Internal Linking) */}
+        <RelatedArtists currentSlug={artist.slug} currentLabel={artist.label} lang={lang} />
       </main>
     </div>
   )

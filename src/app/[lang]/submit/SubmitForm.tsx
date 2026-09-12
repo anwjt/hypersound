@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Loader2, CheckCircle2, Disc3 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { Turnstile } from '@marsidev/react-turnstile';
 import styles from './submit.module.css';
 
 export default function SubmitForm() {
@@ -21,6 +22,7 @@ export default function SubmitForm() {
     socialMedia: '',
   });
   
+  const [turnstileToken, setTurnstileToken] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +36,7 @@ export default function SubmitForm() {
       const response = await fetch('/api/submit-distribution', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, keyword })
+        body: JSON.stringify({ ...formData, keyword, turnstileToken })
       });
 
       const data = await response.json();
@@ -127,6 +129,14 @@ export default function SubmitForm() {
           <div className={styles.inputGroup}>
             <label>Social Media (Optional)</label>
             <input type="text" name="socialMedia" value={formData.socialMedia} onChange={handleChange} placeholder="Instagram, X, TikTok link..." />
+          </div>
+
+          <div style={{ margin: '1rem 0', display: 'flex', justifyContent: 'center' }}>
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
+              onSuccess={(token) => setTurnstileToken(token)}
+              options={{ theme: 'dark' }}
+            />
           </div>
 
           <button type="submit" disabled={loading} className={styles.submitBtn}>

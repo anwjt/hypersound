@@ -12,7 +12,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   
   // Default data
   let name = slug;
-  let label = 'HYPE MUSIC';
+  let label = 'Hypersound Music';
   
   const rosterData = LABEL_ROSTER.find(a => a.slug === slug);
   if (rosterData) {

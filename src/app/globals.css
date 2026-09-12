@@ -1,7 +1,6 @@
-/* ==============================================
-   HYPEMUSIC.SPACE — Global Design System v2
-   Editorial Music Label Aesthetic
-   ============================================== */
+/* ==========================================================================
+   HYPERSOUND.SPACE — Global Design System v2
+   ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;700&family=Noto+Serif+SC:wght@300;400;700&family=Playfair+Display:ital,wght@0,300;0,400;1,300;1,400&display=swap');
 
@@ -21,16 +20,25 @@
 
 /* ---- Color System ---- */
 :root {
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --border: #1e1e1e;
-  --border-subtle: #151515;
-  --text: #f0f0f0;
-  --text-secondary: #888888;
-  --text-muted: #444444;
-  --text-subtle: #2a2a2a;
+  --bg: #070707;
+  --surface: #0e0e0e;
+  --surface-raised: #141414;
+  --surface-translucent: rgba(12, 12, 12, 0.75);
+  --border: #1a1a1a;
+  --border-subtle: #141414;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(255, 255, 255, 0.25);
+  --text: #f5f5f5;
+  --text-secondary: #999999;
+  --text-muted: #555555;
+  --text-subtle: #2e2e2e;
 
-  /* Artist Accent Colors — flat, no gradients */
+  /* Studio Signal Accents */
+  --signal-green: #00ff88;
+  --signal-red: #ff3344;
+  --signal-amber: #ffaa00;
+
+  /* Artist Accent Colors — flat, no generic gradients */
   --c-mochix: #FF4D9E;
   --c-nevermore: #C800FF;
   --c-mean: #C8A84B;
@@ -39,9 +47,33 @@
   --c-yeqinghe: #FF3D00;
   --c-hanna: #FF00FF;
 
-  /* Topbar */
-  --topbar-h: 48px;
+  /* Topbar & Marquee */
+  --topbar-h: 52px;
   --marquee-h: 32px;
+}
+
+::selection {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Studio custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070707;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #222222;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
 }
 
 /* ---- Reset ---- */

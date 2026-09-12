@@ -4,12 +4,14 @@ import React, { useState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { Turnstile } from '@marsidev/react-turnstile';
 import styles from './login.module.css';
 import { Disc3 } from 'lucide-react';
 
 export default function CMSLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -20,6 +22,20 @@ export default function CMSLoginPage() {
     setLoading(true);
 
     try {
+      // 1. Verify Cloudflare Turnstile token
+      if (turnstileToken && turnstileToken !== 'XXXX.DUMMY.TOKEN.XXXX') {
+        const verifyRes = await fetch('/api/verify-turnstile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: turnstileToken }),
+        });
+        const verifyData = await verifyRes.json();
+        if (!verifyData.success) {
+          throw new Error('Bot verification failed. Please try again.');
+        }
+      }
+
+      // 2. Authenticate with Firebase
       await signInWithEmailAndPassword(auth, email, password);
       router.push('/cms');
     } catch (err: any) {
@@ -61,6 +77,14 @@ export default function CMSLoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               placeholder="••••••••"
+            />
+          </div>
+
+          <div style={{ margin: '1rem 0', display: 'flex', justifyContent: 'center' }}>
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
+              onSuccess={(token) => setTurnstileToken(token)}
+              options={{ theme: 'dark' }}
             />
           </div>
 

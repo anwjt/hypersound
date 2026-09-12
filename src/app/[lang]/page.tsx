@@ -4,9 +4,9 @@ import ArtistGridSkeleton from '@/components/ArtistGrid/ArtistGridSkeleton'
 import { Suspense } from 'react'
 import { Disc3, ChevronDown } from 'lucide-react'
 import Link from 'next/link'
-import { doc, getDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { getCachedSettings } from '@/lib/fetchers'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
+import SearchModal from '@/components/SearchModal/SearchModal'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
 import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
@@ -23,7 +23,7 @@ const MARQUEE_ITEMS = [
   'H4N:N/A',
 ]
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300 // ISR: Cache homepage for 5 minutes for lightning-fast TTFB
 
 type PageProps = { params: Promise<{ lang: Locale }> }
 
@@ -31,11 +31,13 @@ export async function generateMetadata({ params }: PageProps) {
   const { lang } = await params;
   return {
     alternates: {
+      canonical: `/${lang}`,
       languages: {
         'en': '/en',
         'th': '/th',
         'zh': '/zh',
-        'ko': '/ko'
+        'ko': '/ko',
+        'x-default': '/en',
       }
     }
   }
@@ -45,7 +47,7 @@ export default async function HomePage({ params }: PageProps) {
   const { lang } = await params;
   const dict = await getDictionary(lang);
   
-  // Fetch Settings
+  // Base default settings
   let hpSettings = {
     heroTitle: dict.home.heroTitle,
     heroSubtitle: dict.home.heroDesc,
@@ -65,17 +67,42 @@ export default async function HomePage({ params }: PageProps) {
   };
 
   try {
-    const hpDoc = await getDoc(doc(db, 'settings', 'homepage'));
-    if (hpDoc.exists()) {
-      const data = hpDoc.data();
-      if (lang === 'en' && data.heroTitle) hpSettings.heroTitle = data.heroTitle;
-      if (lang === 'en' && data.heroSubtitle) hpSettings.heroSubtitle = data.heroSubtitle;
+    const [hpData, genData] = await Promise.all([
+      getCachedSettings('homepage'),
+      getCachedSettings('general'),
+    ]);
+
+    if (hpData) {
+      if (hpData.marqueeItems) hpSettings.marqueeItems = hpData.marqueeItems;
+
+      // Multilingual Hero Resolution
+      const langTrans = hpData.translations?.[lang];
+      if (langTrans?.heroTitle) {
+        hpSettings.heroTitle = langTrans.heroTitle;
+      } else if (lang === 'en' && hpData.heroTitle) {
+        hpSettings.heroTitle = hpData.heroTitle;
+      } else if (dict.home?.heroTitle) {
+        hpSettings.heroTitle = dict.home.heroTitle;
+      } else if (hpData.heroTitle) {
+        hpSettings.heroTitle = hpData.heroTitle;
+      }
+
+      if (langTrans?.heroSubtitle) {
+        hpSettings.heroSubtitle = langTrans.heroSubtitle;
+      } else if (lang === 'en' && hpData.heroSubtitle) {
+        hpSettings.heroSubtitle = hpData.heroSubtitle;
+      } else if (dict.home?.heroDesc) {
+        hpSettings.heroSubtitle = dict.home.heroDesc;
+      } else if (hpData.heroSubtitle) {
+        hpSettings.heroSubtitle = hpData.heroSubtitle;
+      }
     }
-    
-    const genDoc = await getDoc(doc(db, 'settings', 'general'));
-    if (genDoc.exists()) siteSettings = { ...siteSettings, ...genDoc.data() };
+
+    if (genData) {
+      siteSettings = { ...siteSettings, ...genData };
+    }
   } catch (e) {
-    console.error('Failed to fetch settings', e);
+    console.warn('Failed to fetch settings, using robust defaults:', e);
   }
 
   const marqueeArray = hpSettings.marqueeItems.split(',').map(s => s.trim()).filter(Boolean);
@@ -92,35 +119,85 @@ export default async function HomePage({ params }: PageProps) {
     sameAs: siteSettings.footerLinks.map((l: any) => l.url).filter((u: string) => u.startsWith('http'))
   };
 
+  // GAP 11: SiteNavigationElement JSON-LD for Google Sitelinks
+  const siteNavJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: [
+      {
+        '@type': 'SiteNavigationElement',
+        position: 1,
+        name: 'Artists Roster',
+        description: 'Explore the full independent artist roster under Hypersound Labels',
+        url: `https://${siteSettings.domain}/${lang}#artists`
+      },
+      {
+        '@type': 'SiteNavigationElement',
+        position: 2,
+        name: 'Record Divisions',
+        description: 'Explore our 06 active musical divisions and imprints',
+        url: `https://${siteSettings.domain}/${lang}#labels`
+      },
+      {
+        '@type': 'SiteNavigationElement',
+        position: 3,
+        name: 'Music Distribution',
+        description: 'Submit your demo and tracks for global distribution',
+        url: `https://${siteSettings.domain}/${lang}/submit`
+      },
+      {
+        '@type': 'SiteNavigationElement',
+        position: 4,
+        name: 'Terms of Service',
+        description: 'Official copyright and distribution licensing policies',
+        url: `https://${siteSettings.domain}/${lang}/terms`
+      },
+      {
+        '@type': 'SiteNavigationElement',
+        position: 5,
+        name: 'Privacy Policy',
+        description: 'Our data protection and visitor privacy standards',
+        url: `https://${siteSettings.domain}/${lang}/privacy`
+      }
+    ]
+  };
+
   return (
     <div className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* --- Top Navigation --- */}
-      <header className={styles.topBar}>
-        <div className={styles.topBarBrand} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <img src="/hypersound-wh-logo.png" alt="Hypersound Logo" style={{ height: '32px', width: 'auto' }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(siteNavJsonLd) }}
+      />
+      {/* --- Top Navigation & Marquee Unified Header --- */}
+      <header className={styles.headerWrapper}>
+        <div className={styles.topBar}>
+          <div className={styles.topBarBrand}>
+            <img src="/hypersound-wh-logo.png" alt="Hypersound Logo" style={{ height: '28px', width: 'auto' }} />
+          </div>
+          <div className={styles.topBarRight}>
+            <SearchModal />
+            <span className={styles.topBarMeta}>CATALOG // {siteSettings.estYear}</span>
+            <span className={styles.topBarMeta}>{siteSettings.domain}</span>
+            <LanguageSwitcher />
+          </div>
         </div>
-        <div className={styles.topBarRight}>
-          <span className={styles.topBarMeta}>{siteSettings.estYear}</span>
-          <span className={styles.topBarMeta}>{siteSettings.domain}</span>
-          <LanguageSwitcher />
+
+        {/* Scrolling marquee */}
+        <div className={styles.marquee} aria-hidden="true">
+          <div className={styles.marqueeTrack}>
+            {allItems.map((item, i) => (
+              <span key={i} className={styles.marqueeItem}>
+                {item}
+                <span className={styles.marqueeDot} />
+              </span>
+            ))}
+          </div>
         </div>
       </header>
-
-      {/* Scrolling marquee */}
-      <div className={styles.marquee} aria-hidden="true">
-        <div className={styles.marqueeTrack}>
-          {allItems.map((item, i) => (
-            <span key={i} className={styles.marqueeItem}>
-              {item}
-              <span className={styles.marqueeDot} />
-            </span>
-          ))}
-        </div>
-      </div>
 
       {/* Main content — offset below topbar + marquee */}
       <main className={styles.pageOffset}>
@@ -128,6 +205,11 @@ export default async function HomePage({ params }: PageProps) {
         {/* About Section */}
         <section className={styles.aboutSection}>
           <div className={styles.aboutContent}>
+            <div className={styles.heroPretitle}>
+              <span className={styles.heroPretag}>INDEPENDENT RECORD COLLECTIVE</span>
+              <span className={styles.heroDivisionCount}>06 ACTIVE DIVISIONS</span>
+            </div>
+
             <div className={styles.bigLabelText}>
               <div className={styles.bigLabelTextTop}>HYPERSOUND</div>
               <div className={styles.bigLabelTextBottomWrap}>
@@ -135,6 +217,7 @@ export default async function HomePage({ params }: PageProps) {
                 <div className={styles.bigLabelTextBottomFilled}>LABELS</div>
               </div>
             </div>
+
             <h2 className={styles.aboutTitle}>{hpSettings.heroTitle}</h2>
             <p className={styles.aboutText}>
               {hpSettings.heroSubtitle}
@@ -143,7 +226,7 @@ export default async function HomePage({ params }: PageProps) {
           
           <div className={styles.scrollIndicator}>
             <span className={styles.scrollText}>{dict.home.scrollToExplore}</span>
-            <ChevronDown className={styles.scrollIcon} size={24} />
+            <ChevronDown className={styles.scrollIcon} size={20} />
           </div>
         </section>
 
@@ -160,19 +243,66 @@ export default async function HomePage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* Labels Buttons Section */}
+        {/* Labels Divisions Showcase */}
         <section className={styles.labelsSection}>
           <div className={styles.sectionMeta}>
             <span className={styles.sectionLabel}>{dict.home.recordLabels}</span>
             <span className={styles.sectionCount}>06 {dict.home.divisions}</span>
           </div>
-          <div className={styles.labelButtonsGrid}>
-            <Link href="/labels/asap-label?ref=home_labels" className={styles.labelButton}>ASAP LABEL</Link>
-            <Link href="/labels/drxamcore-lab?ref=home_labels" className={styles.labelButton}>DRXAMCORE LAB</Link>
-            <Link href="/labels/unseen-records?ref=home_labels" className={styles.labelButton}>UN:SEEN RECORDS</Link>
-            <Link href="/labels/hypersound-cn-labels?ref=home_labels" className={styles.labelButton}>HypeSound CN</Link>
-            <Link href="/labels/m3an-division?ref=home_labels" className={styles.labelButton}>M3AN Division</Link>
-            <Link href="/labels/kagi-division?ref=home_labels" className={styles.labelButton}>Kagi Division</Link>
+          <div className={styles.divisionGrid}>
+            <Link href="/labels/asap-label?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-01</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>ASAP LABEL</h3>
+              <p className={styles.divisionSub}>K-Pop · Vocal Textures · Modern Beats</p>
+            </Link>
+
+            <Link href="/labels/drxamcore-lab?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-02</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>DRXAMCORE LAB</h3>
+              <p className={styles.divisionSub}>Underground Phonk · Drift · Jersey Club</p>
+            </Link>
+
+            <Link href="/labels/unseen-records?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-03</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>UN:SEEN RECORDS</h3>
+              <p className={styles.divisionSub}>Anonymity · Experimental Electronic</p>
+            </Link>
+
+            <Link href="/labels/hypersound-cn-labels?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-04</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>HypeSound CN</h3>
+              <p className={styles.divisionSub}>Eastern Acoustics · Strings · Fusion</p>
+            </Link>
+
+            <Link href="/labels/m3an-division?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-05</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>M3AN Division</h3>
+              <p className={styles.divisionSub}>Contemporary Thai Pop · Melodic Strings</p>
+            </Link>
+
+            <Link href="/labels/kagi-division?ref=home_labels" className={styles.divisionCard}>
+              <div className={styles.divisionHeader}>
+                <span className={styles.divisionIndex}>DIV-06</span>
+                <span className={styles.divisionArrow}>↗</span>
+              </div>
+              <h3 className={styles.divisionTitle}>Kagi Division</h3>
+              <p className={styles.divisionSub}>Futuristic Electronica · Cybernetic Sound</p>
+            </Link>
           </div>
         </section>
 

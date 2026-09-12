@@ -13,6 +13,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import ShareButtons from '@/components/ShareButtons/ShareButtons'
 import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
 import { autoLinkContent } from '@/lib/autoLinker'
+import { sanitizeHtml } from '@/lib/sanitize'
 import styles from './discover.module.css'
 
 export const revalidate = 0
@@ -147,8 +148,9 @@ export default async function DiscoverPage({ params }: PageProps) {
     if (data.name) autoLinksDict[data.name] = `/${lang}/labels/${doc.id}`;
   });
   
-  // Apply Auto-Linker
-  const linkedContent = autoLinkContent(displayContent, autoLinksDict);
+  // Apply Auto-Linker and Sanitize for XSS defense
+  const rawLinkedContent = autoLinkContent(displayContent, autoLinksDict);
+  const linkedContent = sanitizeHtml(rawLinkedContent);
   
   // Deduplicate and limit to 12 tracks
   const uniqueTracks = Array.from(new Map(allTracks.map(t => [t.id, t])).values()).slice(0, 12)

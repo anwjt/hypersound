@@ -6,12 +6,15 @@ import { ArrowLeft, Disc3 } from 'lucide-react'
 import ReleaseCard from '@/components/ReleaseCard/ReleaseCard'
 import ArtistSeoBio from '@/components/artists/ArtistSeoBio'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
+import RelatedArtists from '@/components/RelatedArtists/RelatedArtists'
 import styles from './kagi.module.css'
 
 interface Artist {
   id: string; slug: string; name: string; fullName: string
   label: string; description: string; bio?: string | null
   image?: string | null; style: string
+  translations?: any
+  platformLinks?: any[]
 }
 interface Release {
   id: string; title: string; type: string; category?: string
@@ -20,9 +23,8 @@ interface Release {
   playlistId?: string | null; browseId?: string | null
 }
 
-export default function KagiPage({ artist, releases, dict }: { artist: Artist; releases: Release[]; dict?: any }) {
+export default function KagiPage({ artist, releases, dict, lang = 'en' }: { artist: Artist; releases: Release[]; dict?: any; lang?: string }) {
   const labels = artist.label.split('·').map(l => l.trim())
-  const bioLines = artist.bio ? artist.bio.split('. ') : []
 
   return (
     <div className={styles.page}>
@@ -31,7 +33,7 @@ export default function KagiPage({ artist, releases, dict }: { artist: Artist; r
 
       <nav className={styles.nav}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link href="/">
+          <Link href={`/${lang}`}>
             <img src="/hypersound-wh-logo.png" alt="Hypersound" style={{ height: '20px', filter: 'var(--logo-filter, invert(0))' }} className="artist-logo" />
           </Link>
         </div>
@@ -66,23 +68,11 @@ export default function KagiPage({ artist, releases, dict }: { artist: Artist; r
             ))}
           </div>
 
-          <ArtistSeoBio artist={artist as any} /><PlatformLinks links={(artist as any).platformLinks} />
+          <ArtistSeoBio artist={artist as any} lang={lang} />
+          <PlatformLinks links={artist.platformLinks} />
         </div>
 
-        {artist.bio && (
-          <div className={styles.terminal}>
-            <div className={styles.terminalWindow}>
-              <div className={styles.terminalBar}>KAGI_CORE // BIO_MODULE</div>
-              <div className={styles.terminalBody}>
-                {bioLines.map((line, i) => (
-                  <p key={i} className={styles.terminalLine}>{line}{i === bioLines.length - 1 ? <span className={styles.cursor} /> : '.'}</p>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-                <section className={styles.releasesSection}>
+        <section className={styles.releasesSection}>
           {releases.filter(r => r.category === 'Song').length > 0 && (
             <>
               <p className={styles.sectionTitle}>Latest Tracks</p>
@@ -109,8 +99,10 @@ export default function KagiPage({ artist, releases, dict }: { artist: Artist; r
             <div className={styles.emptyState}>Coming soon...</div>
           )}
         </section>
+
+        {/* Related Artists (Internal Linking) */}
+        <RelatedArtists currentSlug={artist.slug} currentLabel={artist.label} lang={lang} />
       </main>
     </div>
   )
 }
-

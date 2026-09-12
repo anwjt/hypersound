@@ -1,9 +1,26 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { LABEL_ROSTER } from '@/lib/artists';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // Security verification: require secret key to prevent unauthorized database wipes/overwrites
+  const { searchParams } = new URL(req.url);
+  const authHeader = req.headers.get('authorization') || req.headers.get('x-admin-secret');
+  const queryKey = searchParams.get('key');
+  const expectedSecret = process.env.ADMIN_SEED_SECRET;
+
+  const isAuthorized = 
+    (expectedSecret && (authHeader === `Bearer ${expectedSecret}` || authHeader === expectedSecret || queryKey === expectedSecret)) ||
+    (process.env.NODE_ENV === 'development' && queryKey === 'dev-seed-admin');
+
+  if (!isAuthorized) {
+    return NextResponse.json({ 
+      success: false, 
+      error: 'Unauthorized. Admin key required to execute seed operations.' 
+    }, { status: 401 });
+  }
+
   try {
     let successCount = 0;
     

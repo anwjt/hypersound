@@ -1,5 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { getCachedSettings } from '@/lib/fetchers'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
@@ -22,10 +21,9 @@ export default async function ToSPage({ params }: PageProps) {
   let content = '<p>No terms of service content available.</p>'
   
   try {
-    const docRef = doc(db, 'settings', 'policies')
-    const docSnap = await getDoc(docRef)
-    if (docSnap.exists() && docSnap.data().terms) {
-      content = docSnap.data().terms
+    const policies = await getCachedSettings('policies')
+    if (policies?.terms) {
+      content = policies.terms
     }
   } catch (err) {
     console.error("Error fetching ToS:", err)

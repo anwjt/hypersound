@@ -3,9 +3,21 @@ import { fetchYTMusicArtist, fetchYTMusicRelease } from '@/lib/ytmusic';
 
 export async function POST(req: Request) {
   try {
+    // Security: verify origin / referer to mitigate CSRF and unauthorized cross-origin scraping
+    const origin = req.headers.get('origin');
+    const referer = req.headers.get('referer');
+    const host = req.headers.get('host');
+
+    if (process.env.NODE_ENV === 'production' && host) {
+      const isAllowed = (origin && origin.includes(host)) || (referer && referer.includes(host));
+      if (!isAllowed) {
+        return NextResponse.json({ error: 'Forbidden. Cross-origin requests not allowed.' }, { status: 403 });
+      }
+    }
+
     const { query } = await req.json();
-    if (!query) {
-      return NextResponse.json({ error: 'Query is required' }, { status: 400 });
+    if (!query || typeof query !== 'string' || query.trim().length === 0 || query.length > 500) {
+      return NextResponse.json({ error: 'Valid query (max 500 characters) is required' }, { status: 400 });
     }
 
     // Extract ID if a URL is provided

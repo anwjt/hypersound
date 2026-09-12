@@ -130,7 +130,7 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
   };
 
   return (
-    <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6 space-y-8">
+    <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8 space-y-8">
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{label.name ? `Editing Label: ${label.name}` : 'New Label'}</h2>

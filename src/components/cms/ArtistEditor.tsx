@@ -278,6 +278,18 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
         updatedAt: new Date().toISOString()
       };
       await setDoc(doc(db, 'artists', formData.slug), payload, { merge: true });
+      
+      // Auto revalidate artists cache and homepage
+      try {
+        await fetch('/api/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tag: 'artists', path: '/' })
+        });
+      } catch (revErr) {
+        console.warn('Revalidation warning:', revErr);
+      }
+
       onSaved();
     } catch (err: any) {
       setError(err.message || 'Failed to save artist data.');
@@ -292,6 +304,18 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
     setError('');
     try {
       await deleteDoc(doc(db, 'artists', artist.slug));
+
+      // Auto revalidate artists cache and homepage
+      try {
+        await fetch('/api/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tag: 'artists', path: '/' })
+        });
+      } catch (revErr) {
+        console.warn('Revalidation warning:', revErr);
+      }
+
       onSaved();
     } catch (err: any) {
       setError(err.message || 'Failed to delete artist.');
@@ -300,7 +324,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
   };
 
   return (
-    <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6">
+    <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
       <div className="flex items-center justify-between border-b pb-4 mb-6">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{artist.name ? `Editing: ${artist.name}` : 'New Artist'}</h2>

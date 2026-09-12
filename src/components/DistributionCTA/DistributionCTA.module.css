@@ -1,41 +1,195 @@
-.ctaWrapper {
-  margin-top: 4rem;
-  padding-top: 4rem;
-  border-top: 1px solid var(--border);
-  text-align: center;
+/* DistributionCTA.module.css — Studio A&R Terminal Edition */
+
+.terminalWrapper {
+  position: relative;
+  margin: 5rem auto 3rem;
+  max-width: 1200px;
+  background: radial-gradient(circle at top left, #121212 0%, #080808 100%);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 3rem 3.5rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+/* Corner Crosshair Stamps */
+.crosshair {
+  position: absolute;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.tl { top: 10px; left: 10px; }
+.tr { top: 10px; right: 10px; }
+.bl { bottom: 10px; left: 10px; }
+.br { bottom: 10px; right: 10px; }
+
+/* Terminal Header */
+.terminalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-hairline);
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.statusGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal-green, #00ff88);
+  box-shadow: 0 0 10px rgba(0, 255, 136, 0.7);
+  animation: pulseLed 2s infinite ease-in-out;
+}
+
+@keyframes pulseLed {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.85); }
+}
+
+.statusText {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--text);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.formatBadge {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+/* Content Area */
+.terminalContent {
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 
-.ctaTitle {
-  font-size: 1.8rem;
-  margin-bottom: 1rem;
-  font-weight: bold;
+.title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.2rem 0;
+  max-width: 800px;
 }
 
-.ctaDesc {
-  color: var(--text-secondary);
-  margin-bottom: 2rem;
-  max-width: 600px;
-}
-
-.ctaButton {
-  display: inline-flex;
-  align-items: center;
-  background-color: #ff3366;
-  color: white;
-  padding: 1rem 2rem;
-  border-radius: 30px;
-  font-weight: bold;
-  text-decoration: none;
-  transition: transform 0.2s;
-  border: none;
-  cursor: pointer;
+.subtitle {
   font-family: 'Inter', sans-serif;
   font-size: 1rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  max-width: 720px;
+  margin: 0 0 2.5rem 0;
 }
 
-.ctaButton:hover {
+/* Feature Checkpoints */
+.featuresRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+  border-top: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 1.5rem 0;
+  margin-bottom: 2.5rem;
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.featureNum {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--signal-green, #00ff88);
+  letter-spacing: 0.1em;
+}
+
+.featureText {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.9rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Action Area */
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.submitButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #000000;
+  padding: 0.9rem 2rem;
+  border-radius: 4px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition: all 250ms ease;
+  box-shadow: 0 4px 20px rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.submitButton:hover {
+  background: #00ff88;
+  color: #000000;
   transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 255, 136, 0.3);
+}
+
+.arrowIcon {
+  transition: transform 250ms ease;
+}
+
+.submitButton:hover .arrowIcon {
+  transform: translate(2px, -2px);
+}
+
+.subNote {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .terminalWrapper {
+    padding: 2rem 1.5rem;
+    margin: 3rem 1rem;
+  }
+  .actionRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

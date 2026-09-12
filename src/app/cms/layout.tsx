@@ -11,8 +11,8 @@ export default function CMSLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body suppressHydrationWarning id="cms-root">
+    <html lang="en" className="light" suppressHydrationWarning>
+      <body suppressHydrationWarning id="cms-root" className="bg-[#F8FAFC] text-slate-900 antialiased font-sans">
         {children}
       </body>
     </html>

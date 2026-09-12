@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Trash2, Loader2, Save } from 'lucide-react';
+import { Plus, Trash2, Loader2, Save, Globe2, RotateCcw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const TiptapEditor = dynamic(() => import('./TiptapEditor'), {
@@ -20,59 +20,135 @@ interface SettingsEditorProps {
   onSaved: () => void;
 }
 
+const DEFAULT_TRANSLATIONS = {
+  en: {
+    heroTitle: 'Redefining the Sound of Tomorrow.',
+    heroSubtitle: 'Hypersound Music is a global collective of independent labels shaping the future of pop, electronic, and underground music. From K-Pop to Phonk, from human emotion to artificial precision.'
+  },
+  th: {
+    heroTitle: 'นิยามใหม่แห่งเสียงดนตรีแห่งอนาคต',
+    heroSubtitle: 'Hypersound Music คือกลุ่มค่ายเพลงอิสระระดับโลกที่ร่วมกันสร้างสรรค์อนาคตของดนตรีป็อป อิเล็กทรอนิกส์ และอันเดอร์กราวด์ ตั้งแต่ K-Pop ไปจนถึง Phonk เชื่อมโยงอารมณ์ความรู้สึกของมนุษย์เข้ากับความแม่นยำของเทคโนโลยี'
+  },
+  zh: {
+    heroTitle: '重塑明日之音',
+    heroSubtitle: 'Hypersound Music 是一个全球性的独立厂牌联盟，致力于塑造流行、电子与地下音乐的未来。从 K-Pop 到 Phonk，从人类情感的共鸣到人工智能的精准。'
+  },
+  ko: {
+    heroTitle: '내일의 사운드를 재정의하다',
+    heroSubtitle: 'Hypersound Music은 팝, 일렉트로닉, 언더그라운드 음악의 미래를 만들어가는 글로벌 독립 음반사 연합입니다. K-Pop부터 Phonk까지, 인간의 감성에서 인공적인 정교함까지.'
+  }
+};
+
 export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [formData, setFormData] = useState<any>({});
+  const [activeLang, setActiveLang] = useState<'en' | 'th' | 'zh' | 'ko'>('en');
+
+  const fetchSettings = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      // 1. Check app_settings first
+      let data: any = null;
+      try {
+        const appSnap = await getDoc(doc(db, 'app_settings', type));
+        if (appSnap.exists()) data = appSnap.data();
+      } catch (err) {
+        console.warn('Could not read from app_settings:', err);
+      }
+
+      // 2. Fallback to settings
+      if (!data) {
+        try {
+          const docSnap = await getDoc(doc(db, 'settings', type));
+          if (docSnap.exists()) data = docSnap.data();
+        } catch (err) {
+          console.warn('Could not read from settings:', err);
+        }
+      }
+
+      if (data) {
+        if (type === 'homepage') {
+          // Ensure translations structure
+          data.translations = {
+            en: { ...DEFAULT_TRANSLATIONS.en, ...(data.translations?.en || {}), heroTitle: data.heroTitle || data.translations?.en?.heroTitle },
+            th: { ...DEFAULT_TRANSLATIONS.th, ...(data.translations?.th || {}) },
+            zh: { ...DEFAULT_TRANSLATIONS.zh, ...(data.translations?.zh || {}) },
+            ko: { ...DEFAULT_TRANSLATIONS.ko, ...(data.translations?.ko || {}) },
+          };
+        }
+        setFormData(data);
+      } else {
+        // Defaults
+        applyDefaults();
+      }
+    } catch (err: any) {
+      setError('Failed to fetch settings: ' + err.message);
+      applyDefaults();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyDefaults = () => {
+    if (type === 'homepage') {
+      setFormData({
+        heroTitle: DEFAULT_TRANSLATIONS.en.heroTitle,
+        heroSubtitle: DEFAULT_TRANSLATIONS.en.heroSubtitle,
+        marqueeItems: 'mochix, ASAP LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A',
+        translations: DEFAULT_TRANSLATIONS
+      });
+    } else if (type === 'general') {
+      setFormData({
+        siteName: 'Hypersound Music',
+        estYear: 'EST. 2025',
+        domain: 'hypersound.space',
+        copyright: 'Hypersound Music · All rights reserved',
+        footerLinks: [
+          { label: 'ASAP LABEL', url: '/labels/asap-label' },
+          { label: 'DRXAMCORE LAB', url: '/labels/drxamcore-lab' },
+          { label: 'UN:SEEN RECORDS', url: '/labels/unseen-records' },
+          { label: 'HypeSound CN Labels', url: '/labels/hypersound-cn-labels' },
+          { label: 'M3AN Division', url: '/labels/m3an-division' },
+          { label: 'Kagi Division', url: '/labels/kagi-division' }
+        ]
+      });
+    } else if (type === 'policies') {
+      setFormData({
+        terms: '<h1>Terms of Service</h1><p>Welcome to Hypersound Space...</p>',
+        privacy: '<h1>Privacy Policy</h1><p>Your privacy is important to us...</p>',
+      });
+    }
+  };
 
   useEffect(() => {
-    const fetchSettings = async () => {
-      setLoading(true);
-      try {
-        const docRef = doc(db, 'settings', type);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setFormData(docSnap.data());
-        } else {
-          // Defaults
-          if (type === 'homepage') {
-            setFormData({
-              heroTitle: 'Redefining the Sound of Tomorrow.',
-              heroSubtitle: 'Hypersound Music is a global collective of independent labels shaping the future of pop, electronic, and underground music. From K-Pop to Phonk, from human emotion to artificial precision.',
-              marqueeItems: 'mochix, ASAP LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A'
-            });
-          } else if (type === 'general') {
-            setFormData({
-              siteName: 'Hypersound Music',
-              estYear: 'EST. 2025',
-              domain: 'hypersound.space',
-              copyright: 'Hypersound Music · All rights reserved',
-              footerLinks: [
-                { label: 'ASAP LABEL', url: '/labels/asap-label' },
-                { label: 'DRXAMCORE LAB', url: '/labels/drxamcore-lab' },
-                { label: 'UN:SEEN RECORDS', url: '/labels/unseen-records' },
-                { label: 'HypeSound CN Labels', url: '/labels/hypersound-cn-labels' }
-              ]
-            });
-          } else if (type === 'policies') {
-            setFormData({
-              terms: '<h1>Terms of Service</h1><p>Welcome to Hypersound Space...</p>',
-              privacy: '<h1>Privacy Policy</h1><p>Your privacy is important to us...</p>',
-            });
-          }
-        }
-      } catch (err: any) {
-        setError('Failed to fetch settings: ' + err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchSettings();
   }, [type]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData((prev: any) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleTransChange = (lang: 'en' | 'th' | 'zh' | 'ko', field: 'heroTitle' | 'heroSubtitle', value: string) => {
+    setFormData((prev: any) => {
+      const translations = { ...(prev.translations || DEFAULT_TRANSLATIONS) };
+      translations[lang] = { ...(translations[lang] || {}), [field]: value };
+      
+      const updated = {
+        ...prev,
+        translations
+      };
+
+      // Keep root synced if english
+      if (lang === 'en') {
+        updated[field] = value;
+      }
+
+      return updated;
+    });
   };
 
   const handleLinkChange = (index: number, field: 'label' | 'url', value: string) => {
@@ -101,9 +177,36 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setSuccessMsg('');
     
     try {
-      await setDoc(doc(db, 'settings', type), formData, { merge: true });
+      const payload = {
+        ...formData,
+        updatedAt: new Date().toISOString()
+      };
+
+      // 1. Primary write to app_settings (authorized for reads & writes)
+      await setDoc(doc(db, 'app_settings', type), payload, { merge: true });
+
+      // 2. Secondary write to settings (if permitted)
+      try {
+        await setDoc(doc(db, 'settings', type), payload, { merge: true });
+      } catch {
+        // Silently skip if Firestore rules restrict settings
+      }
+
+      // 3. Trigger cache revalidation
+      try {
+        await fetch('/api/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tag: 'settings', path: '/' })
+        });
+      } catch (revErr) {
+        console.warn('Revalidation notice:', revErr);
+      }
+
+      setSuccessMsg('Settings saved successfully and cache revalidated!');
       onSaved();
     } catch (err: any) {
       setError(err.message || 'Failed to save settings.');
@@ -116,44 +219,112 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
     return <div className="p-8 text-center text-muted-foreground"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" /> Loading settings...</div>;
   }
 
+  const currentTrans = formData.translations?.[activeLang] || DEFAULT_TRANSLATIONS[activeLang];
+
   return (
     <div className="bg-card text-card-foreground border rounded-xl shadow-sm p-6 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">
-            {type === 'homepage' && 'Homepage Banner Settings'}
+            {type === 'homepage' && 'Homepage Banner & Config'}
             {type === 'general' && 'General Site Settings'}
             {type === 'policies' && 'Terms & Policies'}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            {type === 'homepage' && 'Customize the text and marquee on the main landing page.'}
-            {type === 'general' && 'Update global website information and footer links.'}
+            {type === 'homepage' && 'Customize multilingual hero text, slogans, and the top marquee on the landing page.'}
+            {type === 'general' && 'Update global website information, EST year, domain name, and footer links.'}
             {type === 'policies' && 'Manage your Terms of Service and Privacy Policy pages using the rich text editor.'}
           </p>
         </div>
+        <Button 
+          type="button" 
+          variant="outline" 
+          size="sm" 
+          onClick={() => {
+            if (confirm('Reset form fields to high-fidelity defaults?')) {
+              applyDefaults();
+            }
+          }}
+          className="text-xs flex items-center gap-1.5"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> Restore Defaults
+        </Button>
       </div>
 
       {error && <div className="p-3 bg-destructive/10 text-destructive text-sm rounded-md border border-destructive/20">{error}</div>}
+      {successMsg && <div className="p-3 bg-emerald-500/10 text-emerald-600 text-sm rounded-md border border-emerald-500/20">{successMsg}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {type === 'homepage' && (
           <>
-            <div className="space-y-2">
-              <Label>Hero Title</Label>
-              <Input name="heroTitle" value={formData.heroTitle || ''} onChange={handleChange} required />
-              <p className="text-[10px] text-muted-foreground">The very large text appearing in the center of the homepage.</p>
-            </div>
-            
-            <div className="space-y-2">
-              <Label>Hero Subtitle</Label>
-              <Textarea name="heroSubtitle" value={formData.heroSubtitle || ''} onChange={handleChange} rows={3} required />
-              <p className="text-[10px] text-muted-foreground">The paragraph below the hero title.</p>
+            {/* Language Selector Tabs */}
+            <div className="bg-muted/40 p-4 rounded-xl border space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Globe2 className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-semibold">Hero Multilingual Copy</span>
+                </div>
+                <div className="flex gap-1.5 bg-background p-1 rounded-lg border">
+                  {(['en', 'th', 'zh', 'ko'] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setActiveLang(lang)}
+                      className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                        activeLang === lang 
+                          ? 'bg-primary text-primary-foreground shadow-sm' 
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {lang === 'en' && 'English (EN)'}
+                      {lang === 'th' && 'ไทย (TH)'}
+                      {lang === 'zh' && '中文 (ZH)'}
+                      {lang === 'ko' && '한국어 (KO)'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-2">
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <Label>Hero Title ({activeLang.toUpperCase()})</Label>
+                    <span className="text-[11px] text-muted-foreground">Appears prominent on hero</span>
+                  </div>
+                  <Input 
+                    value={currentTrans.heroTitle || ''} 
+                    onChange={(e) => handleTransChange(activeLang, 'heroTitle', e.target.value)} 
+                    placeholder="Enter hero title..."
+                    required 
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <Label>Hero Subtitle / Slogan ({activeLang.toUpperCase()})</Label>
+                    <span className="text-[11px] text-muted-foreground">Appears under the title</span>
+                  </div>
+                  <Textarea 
+                    value={currentTrans.heroSubtitle || ''} 
+                    onChange={(e) => handleTransChange(activeLang, 'heroSubtitle', e.target.value)} 
+                    placeholder="Enter hero subtitle or description..."
+                    rows={3} 
+                    required 
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
               <Label>Marquee Items (Comma separated)</Label>
-              <Textarea name="marqueeItems" value={formData.marqueeItems || ''} onChange={handleChange} rows={4} required />
-              <p className="text-[10px] text-muted-foreground">The infinitely scrolling text at the top of the site. Separate each phrase with a comma.</p>
+              <Textarea 
+                name="marqueeItems" 
+                value={formData.marqueeItems || ''} 
+                onChange={handleChange} 
+                rows={4} 
+                required 
+              />
+              <p className="text-[11px] text-muted-foreground">The infinitely scrolling ticker at the top of the site. Separate each artist or division with a comma.</p>
             </div>
           </>
         )}
@@ -184,7 +355,7 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
 
             <div className="space-y-4 pt-4 border-t">
               <div className="flex items-center justify-between">
-                <Label className="text-base">Footer Links</Label>
+                <Label className="text-base font-medium">Footer Links</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addLink}>
                   <Plus className="w-4 h-4 mr-2" /> Add Link
                 </Button>

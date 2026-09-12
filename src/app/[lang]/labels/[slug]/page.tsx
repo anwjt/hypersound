@@ -15,7 +15,7 @@ import type { Locale } from '@/i18n'
 
 const mrDoulaise = Monsieur_La_Doulaise({ weight: '400', subsets: ['latin'] })
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300 // ISR: Cache label page for 5 minutes
 
 const LABEL_MAP: Record<string, { name: string; mood: string; color: string; desc: string }> = {
   'asap-label': {
@@ -81,23 +81,25 @@ export async function generateMetadata({ params }: PageProps) {
   const cleanDesc = desc.replace(/<[^>]*>?/gm, '').substring(0, 155).trim();
 
   return {
-    title: `${name} | HyperSound Space`,
+    title: `${name} | Hypersound Music`,
     description: cleanDesc,
     openGraph: {
-      title: `${name} | HyperSound Space`,
+      title: `${name} | Hypersound Music`,
       description: cleanDesc,
     },
     twitter: {
       card: 'summary',
-      title: `${name} | HyperSound Space`,
+      title: `${name} | Hypersound Music`,
       description: cleanDesc,
     },
     alternates: {
+      canonical: `/${lang}/labels/${slug}`,
       languages: {
         'en': `/en/labels/${slug}`,
         'th': `/th/labels/${slug}`,
         'zh': `/zh/labels/${slug}`,
-        'ko': `/ko/labels/${slug}`
+        'ko': `/ko/labels/${slug}`,
+        'x-default': `/en/labels/${slug}`,
       }
     }
   }
@@ -216,11 +218,37 @@ export default async function LabelPage({ params }: PageProps) {
     '@type': 'Organization',
     name: labelData.name,
     description: labelData.desc,
-    url: `https://hypersound.space/labels/${slug}`,
+    url: `https://hypersound.space/${lang}/labels/${slug}`,
     parentOrganization: {
       '@type': 'Organization',
       name: 'Hypersound Music'
     }
+  }
+
+  // GAP 6: BreadcrumbList JSON-LD
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: `https://hypersound.space/${lang}`
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Divisions',
+        item: `https://hypersound.space/${lang}#labels`
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: labelData.name,
+        item: `https://hypersound.space/${lang}/labels/${slug}`
+      }
+    ]
   }
 
   return (
@@ -228,6 +256,10 @@ export default async function LabelPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <header className={styles.header}>
         <Link href="/" className={styles.backLink}>

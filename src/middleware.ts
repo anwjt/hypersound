@@ -46,18 +46,33 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/cms') ||
     pathname.includes('.') || // static files (favicon.ico, robots.txt, sitemap.xml, images)
     pathname === '/robots.txt' ||
-    pathname === '/sitemap.xml';
+    pathname === '/sitemap.xml' ||
+    pathname === '/llms.txt' ||
+    pathname === '/feed.xml';
 
   if (isExcluded) return NextResponse.next();
 
   const locale = getLocale(request);
 
-  let response = NextResponse.next();
+  let response: NextResponse;
 
   if (locale) {
-    response = NextResponse.redirect(
-      new URL(`/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}${request.nextUrl.search}`, request.url)
-    );
+    // Crucial for Google Search indexing:
+    // For root path '/', use transparent rewrite so Googlebot gets HTTP 200 OK directly with full HTML!
+    // Never send 307 redirect at root URL because Google Search Console classifies it as 'Page with redirect' and excludes it.
+    if (pathname === '/' || pathname === '') {
+      response = NextResponse.rewrite(
+        new URL(`/${locale}${request.nextUrl.search}`, request.url)
+      );
+    } else {
+      // For subpaths missing locale, use 308 Permanent Redirect instead of 307 Temporary Redirect
+      response = NextResponse.redirect(
+        new URL(`/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}${request.nextUrl.search}`, request.url),
+        308
+      );
+    }
+  } else {
+    response = NextResponse.next();
   }
 
   // Inject Enterprise SEO and Security Headers

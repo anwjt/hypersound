@@ -79,50 +79,74 @@ export default function Overview({ artists, labels }: OverviewProps) {
     fetchAnalytics();
   }, []);
 
+  // Count visitor types
+  const humanViews = pageViews.filter(v => v.visitorType === 'human' || (!v.visitorType && !v.clientName?.includes('Bot')));
+  const aiBotViews = pageViews.filter(v => v.visitorType === 'ai_crawler' || v.clientName?.includes('OpenAI') || v.clientName?.includes('Claude') || v.clientName?.includes('Perplexity'));
+  const searchBotViews = pageViews.filter(v => v.visitorType === 'search_crawler' || v.clientName?.includes('Google') || v.clientName?.includes('Bing'));
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Dashboard Overview</h2>
-        <p className="text-muted-foreground mt-2">Welcome to Hypersound CMS. Here is a summary of your database.</p>
+        <h2 className="text-3xl font-bold tracking-tight">Studio Intelligence Overview</h2>
+        <p className="text-muted-foreground mt-2">Welcome to Hypersound CMS. Telemetry & Analytics Dashboard.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Artists</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Artists</CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
+              <Users className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{artists.length}</div>
-            <p className="text-xs text-muted-foreground">Active in roster</p>
+            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{artists.length}</div>
+            <p className="text-xs text-slate-400 mt-1">Active in roster</p>
           </CardContent>
         </Card>
         
-        <Card>
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Record Labels</CardTitle>
-            <Disc3 className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Record Labels</CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-pink-50 flex items-center justify-center text-pink-600">
+              <Disc3 className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{labels.length}</div>
-            <p className="text-xs text-muted-foreground">Divisions</p>
+            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">{labels.length}</div>
+            <p className="text-xs text-slate-400 mt-1">6 active divisions</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Manual Releases</CardTitle>
-            <Music className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Human Audience</CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
+              <Activity className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalReleases}</div>
-            <p className="text-xs text-muted-foreground">Uploaded tracks</p>
+            <div className="text-3xl font-extrabold text-emerald-600 tracking-tight">{humanViews.length}</div>
+            <p className="text-xs text-slate-400 mt-1">Real visitor views</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">AI & Search Bots</CardTitle>
+            <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600">
+              <BarChart2 className="h-4 w-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-extrabold text-purple-600 tracking-tight">{aiBotViews.length + searchBotViews.length}</div>
+            <p className="text-xs text-slate-400 mt-1">{aiBotViews.length} AI LLM / {searchBotViews.length} Search</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="md:col-span-1">
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl md:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BarChart2 className="h-4 w-4" /> Traffic Overview
@@ -207,10 +231,10 @@ export default function Overview({ artists, labels }: OverviewProps) {
               <thead className="bg-muted text-muted-foreground sticky top-0">
                 <tr>
                   <th className="px-4 py-2 font-medium border-b">Time</th>
-                  <th className="px-4 py-2 font-medium border-b">IP Address</th>
+                  <th className="px-4 py-2 font-medium border-b">Type</th>
+                  <th className="px-4 py-2 font-medium border-b">Client / Bot</th>
+                  <th className="px-4 py-2 font-medium border-b">IP (Masked)</th>
                   <th className="px-4 py-2 font-medium border-b">Location</th>
-                  <th className="px-4 py-2 font-medium border-b">ISP</th>
-                  <th className="px-4 py-2 font-medium border-b">Device Info</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -219,15 +243,21 @@ export default function Overview({ artists, labels }: OverviewProps) {
                     <td className="px-4 py-2 whitespace-nowrap">
                       {v.createdAt ? new Date(v.createdAt).toLocaleString() : 'Unknown'}
                     </td>
-                    <td className="px-4 py-2">{v.ip || 'Unknown'}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      {v.visitorType === 'ai_crawler' ? (
+                        <span className="px-2 py-0.5 rounded text-xs bg-purple-500/20 text-purple-300 font-mono">🤖 AI Bot</span>
+                      ) : v.visitorType === 'search_crawler' ? (
+                        <span className="px-2 py-0.5 rounded text-xs bg-blue-500/20 text-blue-300 font-mono">🔍 Search</span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-300 font-mono">👤 Human</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 truncate max-w-[200px]" title={v.clientName || v.userAgent}>
+                      {v.clientName || (v.geoData?.mobile ? '📱 Mobile Browser' : '💻 Desktop Browser')}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{v.ip || 'Unknown'}</td>
                     <td className="px-4 py-2">
-                      {v.geoData?.city ? `${v.geoData.city}, ` : ''}{v.geoData?.country || 'Unknown'}
-                    </td>
-                    <td className="px-4 py-2 truncate max-w-[200px]" title={v.geoData?.isp}>
-                      {v.geoData?.isp || 'Unknown'}
-                    </td>
-                    <td className="px-4 py-2 truncate max-w-[150px]" title={v.userAgent}>
-                      {v.geoData?.mobile ? '📱 Mobile' : '💻 Desktop'}
+                      {v.geoData?.city ? `${v.geoData.city}, ` : ''}{v.geoData?.country || v.geoData?.countryName || 'Unknown'}
                     </td>
                   </tr>
                 ))}

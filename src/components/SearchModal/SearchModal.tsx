@@ -1,0 +1,200 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import { Search, Music, Disc3, ArrowRight, CornerDownLeft, X, Sparkles } from 'lucide-react';
+import { LABEL_ROSTER } from '@/lib/artists';
+import { generateAvatar } from '@/lib/utils';
+import styles from './search-modal.module.css';
+
+interface SearchItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  type: 'artist' | 'label' | 'action';
+  url: string;
+  image?: string;
+  tags?: string[];
+}
+
+const STATIC_LABELS: SearchItem[] = [
+  { id: 'asap', title: 'ASAP LABEL', subtitle: 'K-Pop · Hyper-Pop · Vocal Textures', type: 'label', url: '/labels/asap-label' },
+  { id: 'drxamcore', title: 'DRXAMCORE LAB', subtitle: 'Underground Phonk · Drift · Jersey Club', type: 'label', url: '/labels/drxamcore-lab' },
+  { id: 'unseen', title: 'UN:SEEN RECORDS', subtitle: 'Anonymous · Experimental Electronic', type: 'label', url: '/labels/unseen-records' },
+  { id: 'cn', title: 'HypeSound CN Labels', subtitle: 'Eastern Acoustics · Cinematic Strings', type: 'label', url: '/labels/hypersound-cn-labels' },
+  { id: 'm3an', title: 'M3AN Division', subtitle: 'Contemporary Thai Pop · Melodic Strings', type: 'label', url: '/labels/m3an-division' },
+  { id: 'kagi', title: 'Kagi Division', subtitle: 'Futuristic Electronica · Cybernetic Sound', type: 'label', url: '/labels/kagi-division' },
+  { id: 'submit', title: 'Music Distribution Portal', subtitle: 'Submit demo for worldwide digital distribution', type: 'action', url: '/submit' },
+];
+
+export default function SearchModal() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+  const params = useParams();
+  const lang = (params?.lang as string) || 'en';
+
+  // Build searchable items
+  const allItems: SearchItem[] = [
+    ...LABEL_ROSTER.map(a => ({
+      id: a.slug,
+      title: a.name,
+      subtitle: `${a.label} · ${a.style}`,
+      type: 'artist' as const,
+      url: `/artists/${a.slug}`,
+      image: typeof (a as any).image === 'string' && (a as any).image.startsWith('http') ? (a as any).image : generateAvatar(a.name),
+      tags: [a.name, a.label, a.style, a.slug]
+    })),
+    ...STATIC_LABELS
+  ];
+
+  // Filter items
+  const filtered = query.trim() === ''
+    ? allItems.slice(0, 7)
+    : allItems.filter(item => {
+        const q = query.toLowerCase().trim();
+        const inTitle = item.title.toLowerCase().includes(q);
+        const inSubtitle = item.subtitle.toLowerCase().includes(q);
+        const inTags = item.tags?.some(t => t.toLowerCase().includes(q));
+        return inTitle || inSubtitle || inTags;
+      });
+
+  // Keyboard shortcut listener (Cmd+K / Ctrl+K / slash)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsOpen(prev => !prev);
+      } else if (e.key === '/' && !isOpen && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        setIsOpen(true);
+      } else if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        setIsOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
+  // Focus input on open
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 50);
+      setSelectedIndex(0);
+    } else {
+      setQuery('');
+    }
+  }, [isOpen]);
+
+  const handleSelect = (item: SearchItem) => {
+    setIsOpen(false);
+    const destination = `/${lang}${item.url}`;
+    router.push(destination);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev + 1) % (filtered.length || 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev - 1 + filtered.length) % (filtered.length || 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (filtered[selectedIndex]) {
+        handleSelect(filtered[selectedIndex]);
+      }
+    }
+  };
+
+  return (
+    <>
+      <button 
+        type="button"
+        className={styles.triggerBtn} 
+        onClick={() => setIsOpen(true)}
+        aria-label="Search catalog"
+      >
+        <Search size={14} />
+        <span>Search</span>
+        <span className={styles.kbd}>⌘K</span>
+      </button>
+
+      {isOpen && (
+        <div className={styles.overlay} onClick={() => setIsOpen(false)}>
+          <div className={styles.modal} onClick={e => e.stopPropagation()}>
+            <div className={styles.searchBar}>
+              <Search size={20} className={styles.searchIcon} />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={e => {
+                  setQuery(e.target.value);
+                  setSelectedIndex(0);
+                }}
+                onKeyDown={handleInputKeyDown}
+                placeholder="Search artists, labels, genres, tracks..."
+                className={styles.input}
+              />
+              <button 
+                type="button"
+                onClick={() => setIsOpen(false)}
+                style={{ background: 'transparent', border: 'none', color: '#71717a', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <ul className={styles.resultsList}>
+              {filtered.length > 0 ? (
+                filtered.map((item, idx) => (
+                  <li 
+                    key={item.id}
+                    className={`${styles.resultItem} ${idx === selectedIndex ? styles.selected : ''}`}
+                    onClick={() => handleSelect(item)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                  >
+                    <div className={styles.itemLeft}>
+                      {item.image ? (
+                        <img src={item.image} alt={item.title} className={styles.itemAvatar} />
+                      ) : (
+                        <div className={styles.itemAvatar} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1aa' }}>
+                          {item.type === 'label' ? <Disc3 size={18} /> : <Sparkles size={18} />}
+                        </div>
+                      )}
+                      <div className={styles.itemTexts}>
+                        <span className={styles.itemName}>{item.title}</span>
+                        <span className={styles.itemSub}>{item.subtitle}</span>
+                      </div>
+                    </div>
+                    <span className={styles.itemBadge}>
+                      {item.type}
+                    </span>
+                  </li>
+                ))
+              ) : (
+                <li className={styles.emptyState}>
+                  No artists or labels found for &ldquo;{query}&rdquo;
+                </li>
+              )}
+            </ul>
+
+            <div className={styles.footer}>
+              <div className={styles.footerKeys}>
+                <span>Navigate <kbd className={styles.kbd}>↑</kbd> <kbd className={styles.kbd}>↓</kbd></span>
+                <span>Select <kbd className={styles.kbd}>↵</kbd></span>
+                <span>Close <kbd className={styles.kbd}>ESC</kbd></span>
+              </div>
+              <span>Hypersound Catalog</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

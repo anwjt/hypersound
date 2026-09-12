@@ -1,7 +1,6 @@
 import React from 'react';
 import { Metadata } from 'next';
-import { getDoc, doc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getCachedSettings } from '@/lib/fetchers';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import styles from './policy.module.css';
@@ -31,12 +30,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function TermsPage({ params }: PageProps) {
-  const docRef = doc(db, 'settings', 'policies');
-  const docSnap = await getDoc(docRef);
   let content = '<h1>Terms of Service</h1><p>Our Terms of Service are currently being updated. Please check back later.</p>';
-  
-  if (docSnap.exists() && docSnap.data().terms) {
-    content = docSnap.data().terms;
+  try {
+    const policies = await getCachedSettings('policies');
+    if (policies?.terms) {
+      content = policies.terms;
+    }
+  } catch (err) {
+    console.warn('Failed to load terms policy:', err);
   }
 
   return (
