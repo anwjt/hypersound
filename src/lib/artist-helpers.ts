@@ -14,6 +14,15 @@ export interface ResolvedRosterArtist {
   image: string;
   ytChannelId?: string;
   platformLinks?: { platform: string; url: string }[];
+  translations?: Record<string, { bio?: string }>;
+  sameAs?: string[];
+  wikidataUrl?: string;
+  musicBrainzId?: string;
+  bookingEmail?: string;
+  epkBioShort?: string;
+  pressPhotos?: string[];
+  manualReleases?: any[];
+  hiddenReleases?: string[];
 }
 
 export async function getMergedOrderedRoster(): Promise<ResolvedRosterArtist[]> {

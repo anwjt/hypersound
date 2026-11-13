@@ -58,7 +58,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.68rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -99,7 +99,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -160,7 +160,7 @@
 }
 
 .statLabel {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -187,7 +187,7 @@
   gap: 8px;
   padding: 10px 18px;
   border-radius: 999px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -227,7 +227,7 @@
 }
 
 .discoHeading {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   letter-spacing: 0.25em;
   text-transform: uppercase;
@@ -235,7 +235,7 @@
 }
 
 .discoCount {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.7rem;
   opacity: 0.55;
 }
@@ -250,7 +250,7 @@
 .filterTab {
   padding: 6px 14px;
   border-radius: 999px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -298,7 +298,7 @@
   padding: 3rem 1.5rem;
   text-align: center;
   border-radius: 14px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;

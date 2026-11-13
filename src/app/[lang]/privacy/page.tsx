@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { getCachedSettings } from '@/lib/fetchers';
 import { sanitizeHtml } from '@/lib/sanitize';
+import { buildLanguageAlternates, getLocalizedLegalSeo, SITE_NAME } from '@/lib/seo';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import styles from '../terms/policy.module.css';
@@ -10,23 +11,15 @@ type PageProps = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang } = await params;
+  const seo = getLocalizedLegalSeo(lang, 'privacy');
 
   return {
-    title: 'Privacy Policy',
-    description: 'Privacy Policy and data protection standards for Hypersound Music.',
-    alternates: {
-      canonical: `/${lang}/privacy`,
-      languages: {
-        en: '/en/privacy',
-        th: '/th/privacy',
-        zh: '/zh/privacy',
-        ko: '/ko/privacy',
-        'x-default': '/en/privacy',
-      },
-    },
+    title: seo.title,
+    description: seo.description,
+    alternates: buildLanguageAlternates('/privacy', lang),
     openGraph: {
-      title: 'Privacy Policy | Hypersound Music',
-      description: 'Privacy Policy and data protection standards for Hypersound Music.',
+      title: `${seo.title} | ${SITE_NAME}`,
+      description: seo.description,
       type: 'website',
     },
   };

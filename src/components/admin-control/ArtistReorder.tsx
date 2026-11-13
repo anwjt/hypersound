@@ -6,6 +6,7 @@ import { GripVertical, Save, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { adminFetch } from '@/lib/admin-client';
 
 interface ArtistReorderProps {
   artists: any[];
@@ -38,6 +39,14 @@ export default function ArtistReorder({ artists, onSaved }: ArtistReorderProps) 
     try {
       const orderSlugs = orderedArtists.map(a => a.slug);
       await setDoc(doc(db, 'app_settings', 'artist_order'), { order: orderSlugs }, { merge: true });
+      await adminFetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tags: ['artists'],
+          paths: ['/en', '/th', '/zh', '/ko', '/en/artists', '/th/artists', '/zh/artists', '/ko/artists'],
+        }),
+      }).catch(console.error);
       onSaved();
     } catch (err: any) {
       console.error('Failed to save order:', err);

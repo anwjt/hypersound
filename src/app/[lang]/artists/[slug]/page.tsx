@@ -1,7 +1,5 @@
 import { notFound } from 'next/navigation'
-import { doc, getDoc, collection, getDocs } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
-import { getCachedArtist, getCachedReleases } from '@/lib/fetchers'
+import { getCachedArtist, getCachedAllArtists, getCachedReleases } from '@/lib/fetchers'
 import type { Metadata } from 'next'
 
 import MochixPage from '@/components/artists/MochixPage/MochixPage'
@@ -17,7 +15,16 @@ import { LABEL_ROSTER, getLabelSlug } from '@/lib/artists'
 import { generateAvatar } from '@/lib/utils'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
-import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, isPublicImageUrl } from '@/lib/seo'
+import {
+  SITE_URL,
+  SITE_NAME,
+  OG_LOCALE_MAP,
+  buildLanguageAlternates,
+  getLocalizedNavSeo,
+  isPublicImageUrl,
+  safeJsonLdStringify,
+  slugifyRelease,
+} from '@/lib/seo'
 import { MusicGroup, FAQPage, WithContext } from 'schema-dts'
 
 export const revalidate = 300 // ISR: Cache artist pages for 5 minutes, auto-revalidate in background
@@ -85,10 +92,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export async function generateStaticParams() {
   try {
-    const snapshot = await getDocs(collection(db, 'artists'))
-    const slugs = snapshot.docs.map(doc => ({ slug: doc.id }))
+    const dbArtists = await getCachedAllArtists()
+    const slugs = dbArtists.map((a: any) => ({ slug: a.slug }))
     LABEL_ROSTER.forEach(a => {
-      if (!slugs.find(s => s.slug === a.slug)) slugs.push({ slug: a.slug })
+      if (!slugs.find((s: any) => s.slug === a.slug)) slugs.push({ slug: a.slug })
     })
     return slugs
   } catch {
@@ -157,18 +164,46 @@ export default async function ArtistPage({ params }: PageProps) {
       : (isYTImageValid(ytImage) ? ytImage! : generateAvatar(artistData.name)),
     style: artistData.style,
     platformLinks: artistData.platformLinks || [],
-    translations: artistData.translations
+    translations: artistData.translations,
+    spotifyUrl: artistData.spotifyUrl || null,
+    appleMusicUrl: artistData.appleMusicUrl || null,
+    wikidataUrl: artistData.wikidataUrl || null,
+    musicBrainzId: artistData.musicBrainzId || null,
+    bookingEmail: artistData.bookingEmail || null,
+    epkBioShort: artistData.epkBioShort || null,
+    pressPhotos: Array.isArray(artistData.pressPhotos) ? artistData.pressPhotos : [],
   }
 
-  // If no releases from DB/roster, fetch from YT Music
+  // Merge DB releases collection if populated
+  try {
+    const dbReleases = await getCachedReleases(artistData.name)
+    if (Array.isArray(dbReleases) && dbReleases.length > 0) {
+      releases = dbReleases.map((dr: any) => ({
+        id: dr.id,
+        title: dr.title,
+        type: dr.type || dr.category || 'Single',
+        category: dr.category || dr.type || 'Single',
+        description: dr.description || null,
+        releaseDate: dr.releaseDate ? new Date(dr.releaseDate) : null,
+        coverArt: dr.coverArt || dr.coverUrl || null,
+        videoId: dr.videoId || null,
+        playlistId: dr.playlistId || null,
+        browseId: dr.browseId || null,
+        isrcCode: dr.isrcCode || null,
+        duration: dr.duration || null,
+      }))
+    }
+  } catch { /* ignore */ }
+
+  // Enrich with YT Music releases when DB releases are absent
   if (releases.length === 0 && ytArtist) {
     const songs = ytArtist.songs?.results || []
     const singles = (ytArtist as any).singles?.results || []
     const albums = ytArtist.albums?.results || []
     const { fetchYTMusicRelease } = await import('@/lib/ytmusic')
 
-    // Enrich albums with track count (capped to protect Cloudflare Workers subrequest limits)
-    const enrichedAlbums = await Promise.all(
+    // Enrich first 8 albums with track count (protect Workers subrequest limits) while preserving the rest
+    const enrichedHeadAlbums = await Promise.all(
       albums.slice(0, 8).map(async (album: any) => {
         if (!album.browseId) return { ...album, _category: 'Album' };
         try {
@@ -183,6 +218,10 @@ export default async function ArtistPage({ params }: PageProps) {
         }
       })
     );
+    const enrichedAlbums = [
+      ...enrichedHeadAlbums,
+      ...albums.slice(8).map((album: any) => ({ ...album, _category: 'Album' })),
+    ];
 
     const combined = [
       ...songs.slice(0, 12).map((s: any) => ({ ...s, _category: 'Song' })),
@@ -248,17 +287,38 @@ export default async function ArtistPage({ params }: PageProps) {
       releaseDate: toValidDate(mr.releaseDate),
       coverArt: mr.coverUrl || null,
       url: mr.url || null,
+      isrcCode: mr.isrcCode || null,
+      duration: mr.duration || null,
     }))
     
     const manualIds = new Set(manualFormatted.map((m: any) => m.id));
     releases = [...manualFormatted, ...releases.filter(r => !manualIds.has(r.id))];
   }
 
-  const sameAsLinks = artist.platformLinks?.map((l: any) => l.url).filter((u: string) => isPublicImageUrl(u)) || [];
+  // Attach artistSlug + releaseSlug for Smart Link routing (/releases/[slug])
+  releases = releases.map((r) => ({
+    ...r,
+    artistSlug: artist.slug,
+    releaseSlug: slugifyRelease(artist.slug, r.title, r.id),
+  }));
+
+  const rawSameAs = [
+    ...(artist.platformLinks?.map((l: any) => l.url) || []),
+    artist.spotifyUrl,
+    artist.appleMusicUrl,
+    artist.wikidataUrl,
+    artist.musicBrainzId
+      ? artist.musicBrainzId.startsWith('http')
+        ? artist.musicBrainzId
+        : `https://musicbrainz.org/artist/${artist.musicBrainzId}`
+      : null,
+  ];
+  const sameAsLinks = Array.from(new Set(rawSameAs.filter((u: any) => isPublicImageUrl(u))));
   const genreArray = artist.style ? artist.style.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
   const labelSlug = getLabelSlug(artist.label);
   const canonicalUrl = `${SITE_URL}/${lang}/artists/${artist.slug}`;
   const publicArtistImage = isPublicImageUrl(artist.image) ? artist.image : undefined;
+  const navSeo = getLocalizedNavSeo(lang);
 
   const toIsoDate = (val: unknown): string | undefined => {
     const d = toValidDate(val);
@@ -306,6 +366,8 @@ export default async function ArtistPage({ params }: PageProps) {
           name: artist.name,
         },
         ...(t.url ? { url: t.url } : t.videoId ? { url: `https://music.youtube.com/watch?v=${t.videoId}` } : {}),
+        ...(t.isrcCode ? { isrcCode: t.isrcCode } : {}),
+        ...(t.duration ? { duration: t.duration } : {}),
         ...(toIsoDate(t.releaseDate) ? { datePublished: toIsoDate(t.releaseDate) } : {}),
       })),
   }
@@ -318,13 +380,13 @@ export default async function ArtistPage({ params }: PageProps) {
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Home',
+        name: navSeo.home,
         item: `${SITE_URL}/${lang}`
       },
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Artists',
+        name: navSeo.artists,
         item: `${SITE_URL}/${lang}/artists`
       },
       {
@@ -336,18 +398,50 @@ export default async function ArtistPage({ params }: PageProps) {
     ]
   };
 
-  // Generate FAQ JSON-LD
+  // Generate localized FAQ JSON-LD
   const cleanBio = (artist.bio || artist.description || '')
     .replace(/<[^>]*>?/gm, '')
     .substring(0, 240)
     .trim() || `${artist.name} is an official recording artist under ${artist.label} (${SITE_NAME}).`;
+  const faqTemplates: Record<string, { q1: string; q2: string; a2: string; q3: string; a3: string }> = {
+    th: {
+      q1: `${artist.name} คือใคร?`,
+      q2: `${artist.name} ทำเพลงแนวไหน?`,
+      a2: artist.style ? `${artist.name} สร้างสรรค์ผลงานเพลงแนว ${artist.style}` : `${artist.name} สร้างสรรค์ผลงานเพลงร่วมสมัยอิสระ`,
+      q3: `${artist.name} อยู่ภายใต้สังกัดค่ายเพลงใด?`,
+      a3: `${artist.name} เป็นศิลปินอย่างเป็นทางการภายใต้ค่าย ${artist.label || SITE_NAME} ในเครือ ${SITE_NAME}`,
+    },
+    zh: {
+      q1: `${artist.name} 是谁？`,
+      q2: `${artist.name} 创作什么风格的音乐？`,
+      a2: artist.style ? `${artist.name} 主要创作 ${artist.style} 风格的音乐作品。` : `${artist.name} 创作当代独立音乐。`,
+      q3: `${artist.name} 隶属于哪个唱片厂牌？`,
+      a3: `${artist.name} 是 ${SITE_NAME} 旗下厂牌 ${artist.label || SITE_NAME} 的官方签约艺人。`,
+    },
+    ko: {
+      q1: `${artist.name}는 어떤 아티스트인가요?`,
+      q2: `${artist.name}의 음악 장르는 무엇인가요?`,
+      a2: artist.style ? `${artist.name}는 ${artist.style} 장르의 음악을 선보이고 있습니다.` : `${artist.name}는 컨템포러리 인디펜던트 음악을 제작합니다.`,
+      q3: `${artist.name}의 소속 레이블은 어디인가요?`,
+      a3: `${artist.name}는 ${SITE_NAME} 산하 레이블 ${artist.label || SITE_NAME} 소속 공식 아티스트입니다.`,
+    },
+    en: {
+      q1: `Who is ${artist.name}?`,
+      q2: `What genre of music does ${artist.name} make?`,
+      a2: artist.style ? `${artist.name} produces ${artist.style} music.` : `${artist.name} produces contemporary independent music.`,
+      q3: `What record label is ${artist.name} signed to?`,
+      a3: `${artist.name} is an official artist under ${artist.label || SITE_NAME}, part of the Hypersound Music collective.`,
+    },
+  };
+  const faqT = faqTemplates[lang] || faqTemplates.en;
+
   const faqJsonLd: WithContext<FAQPage> = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
       {
         '@type': 'Question',
-        name: `Who is ${artist.name}?`,
+        name: faqT.q1,
         acceptedAnswer: {
           '@type': 'Answer',
           text: cleanBio
@@ -355,18 +449,18 @@ export default async function ArtistPage({ params }: PageProps) {
       },
       {
         '@type': 'Question',
-        name: `What genre of music does ${artist.name} make?`,
+        name: faqT.q2,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: artist.style ? `${artist.name} produces ${artist.style} music.` : `${artist.name} produces contemporary independent music.`
+          text: faqT.a2
         }
       },
       {
         '@type': 'Question',
-        name: `What record label is ${artist.name} signed to?`,
+        name: faqT.q3,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `${artist.name} is an official artist under ${artist.label || SITE_NAME}, part of the Hypersound Music collective.`
+          text: faqT.a3
         }
       }
     ]
@@ -399,15 +493,15 @@ export default async function ArtistPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(faqJsonLd) }}
       />
       {ContentComponent}
     </>

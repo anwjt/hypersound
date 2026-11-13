@@ -58,7 +58,7 @@
 }
 
 .liveAudioText {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.58rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -72,7 +72,7 @@
 }
 
 .topBarMeta {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -100,7 +100,7 @@
   align-items: center;
   gap: var(--s-4);
   padding-right: var(--s-7);
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -129,7 +129,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -172,7 +172,7 @@
 }
 
 .heroPretag {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.62rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -184,14 +184,14 @@
 }
 
 .heroDivisionCount {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.15em;
   color: var(--text-muted);
 }
 
 .aboutTitle {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: clamp(2.4rem, 5.5vw, 4rem);
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -203,7 +203,7 @@
 }
 
 .aboutText {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-inter, 'Inter'), sans-serif;
   font-size: 1.15rem;
   line-height: 1.65;
   color: var(--text-secondary);
@@ -266,7 +266,7 @@
 }
 
 .sectionLabel {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.35em;
   text-transform: uppercase;
@@ -274,7 +274,7 @@
 }
 
 .sectionCount {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.2em;
   color: var(--text-subtle);
@@ -331,7 +331,7 @@
 }
 
 .divisionIndex {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -339,7 +339,7 @@
 }
 
 .divisionArrow {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.85rem;
   color: var(--text-muted);
   transition: all 200ms ease;
@@ -351,7 +351,7 @@
 }
 
 .divisionTitle {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--text);
@@ -360,12 +360,216 @@
 }
 
 .divisionSub {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.62rem;
   line-height: 1.5;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
   margin: 0;
+}
+
+/* ---- Flagship Label Section (ASAP MUSIC LABEL under Hypersound) ---- */
+.flagshipSection {
+  padding: 2rem 10vw 5rem;
+  border-top: 1px solid var(--border);
+  position: relative;
+}
+
+.flagshipCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.16), transparent 48%),
+    radial-gradient(circle at bottom left, rgba(255, 0, 122, 0.1), transparent 45%),
+    rgba(255, 255, 255, 0.02);
+  padding: clamp(1.75rem, 4vw, 3.25rem);
+  transition: border-color 300ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 300ms ease;
+}
+
+.flagshipCard:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-2px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.flagshipTopMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 1.75rem;
+}
+
+.flagshipEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+
+.flagshipDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ff007a;
+  box-shadow: 0 0 12px rgba(255, 0, 122, 0.85);
+}
+
+.flagshipHierarchyTag {
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.flagshipLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 3.5vw, 3rem);
+  align-items: center;
+}
+
+.flagshipTitle {
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
+  font-size: clamp(2rem, 4.4vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  color: #ffffff;
+  margin: 0 0 1rem 0;
+}
+
+.flagshipDesc {
+  font-family: var(--font-inter, 'Inter'), sans-serif;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0 0 1.75rem 0;
+  max-width: 60ch;
+}
+
+.flagshipCtaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.flagshipPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #070707;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform 200ms ease, background 200ms ease;
+}
+
+.flagshipPrimaryBtn:hover {
+  transform: translateY(-1px);
+  background: #e4e4e7;
+}
+
+.flagshipSecondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5f5f5;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-color 200ms ease, background 200ms ease;
+}
+
+.flagshipSecondaryBtn:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.flagshipTree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: rgba(7, 7, 7, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.flagshipTreeHead {
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.flagshipNode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  text-decoration: none;
+  color: #f5f5f5;
+  transition: border-color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+
+.flagshipNode:hover {
+  border-color: rgba(165, 180, 252, 0.5);
+  background: rgba(99, 102, 241, 0.1);
+  transform: translateX(3px);
+}
+
+.flagshipNodeTitle {
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.flagshipNodeSub {
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+
+.divisionFlagshipBadge {
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 0, 122, 0.16);
+  border: 1px solid rgba(255, 0, 122, 0.45);
+  color: #fda4af;
 }
 
 /* ---- Footer ---- */
@@ -378,7 +582,7 @@
 }
 
 .footerLeft {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -386,7 +590,7 @@
 }
 
 .footerRight {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -403,6 +607,8 @@
 
 /* ---- Responsive ---- */
 @media (max-width: 900px) {
+  .flagshipSection { padding: 2rem 5vw 4rem; }
+  .flagshipLayout { grid-template-columns: 1fr; }
   .grid { 
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); 
     padding: 3rem 5vw;

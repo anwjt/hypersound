@@ -1,9 +1,7 @@
 import Link from 'next/link'
 import { getLabelSlug } from '@/lib/artists'
 import Image from 'next/image'
-import { getPrimaryListenUrl, getLatestReleaseYear } from '@/lib/artist-helpers'
 import ArtistTopNav from '@/components/artists/ArtistExperience/ArtistTopNav'
-import ArtistStudioBar from '@/components/artists/ArtistExperience/ArtistStudioBar'
 import ArtistDiscography from '@/components/artists/ArtistExperience/ArtistDiscography'
 import ArtistSeoBio from '@/components/artists/ArtistSeoBio'
 import PlatformLinks from '@/components/PlatformLinks/PlatformLinks'
@@ -61,17 +59,6 @@ export default function HannaPage({ artist, releases, dict, lang = 'en' }: { art
             {releases.length === 0 && <p className={styles.empty}>No recent releases</p>}
           </div>
         </div>
-
-        <ArtistStudioBar
-          artistName={artist.name}
-          style={artist.style}
-          label={artist.label}
-          releaseCount={releases.length}
-          latestYear={getLatestReleaseYear(releases)}
-          primaryListenUrl={getPrimaryListenUrl(artist.platformLinks, releases)}
-          themeMode="light"
-          accentColor="#FF00FF"
-        />
 
         {/* Releases */}
         <section className={styles.releasesSection}>

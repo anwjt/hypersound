@@ -2,8 +2,6 @@
    HYPERSOUND.SPACE — Global Design System v2
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;700&family=Noto+Serif+SC:wght@300;400;700&family=Playfair+Display:ital,wght@0,300;0,400;1,300;1,400&display=swap');
-
 /* ---- Spacing Scale ---- */
 :root {
   --s-1: 4px;
@@ -89,7 +87,7 @@ html {
 }
 
 body {
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), var(--font-inter, 'Inter'), sans-serif;
   background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -131,7 +129,7 @@ button {
 
 /* ---- TipTap Editor & Rendered Content Styling ---- */
 .tiptap-content {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-inter, 'Inter'), sans-serif;
   font-size: 1.125rem;
   line-height: 1.8;
   color: var(--text);
@@ -140,12 +138,12 @@ button {
 .tiptap-content h1,
 .tiptap-content h2,
 .tiptap-content h3 {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-weight: 700;
   margin-top: 2.5rem;
   margin-bottom: 1rem;
   line-height: 1.2;
-  color: #fff;
+  color: var(--text);
   letter-spacing: -0.02em;
 }
 
@@ -182,7 +180,8 @@ button {
 }
 
 .tiptap-content a:hover {
-  color: #fff;
+  color: var(--text);
+  opacity: 0.8;
 }
 
 .tiptap-content ul,

@@ -3,35 +3,40 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { adminFetch } from '@/lib/admin-client';
 import { Button } from '@/components/ui/button';
-import { Save, Trash2, ChevronLeft, Image as ImageIcon, Globe } from 'lucide-react';
+import { Save, Trash2, ChevronLeft, Globe } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const TiptapEditor = dynamic(() => import('./TiptapEditor'), {
   ssr: false,
-  loading: () => <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)', borderRadius: '8px' }}>Loading Editor...</div>
+  loading: () => (
+    <div className="h-[300px] flex items-center justify-center border border-slate-200 rounded-xl bg-slate-50 text-slate-500 text-sm">
+      Loading Editor...
+    </div>
+  ),
 });
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'th', label: 'Thai' },
   { code: 'zh', label: 'Chinese' },
-  { code: 'ko', label: 'Korean' }
+  { code: 'ko', label: 'Korean' },
 ] as const;
 
-type Lang = typeof LANGUAGES[number]['code'];
+type Lang = (typeof LANGUAGES)[number]['code'];
 
-export default function DiscoverArticleEditor({ 
-  article, 
-  onClose, 
-  onSave 
-}: { 
-  article?: any, 
-  onClose: () => void, 
-  onSave: () => void 
+export default function DiscoverArticleEditor({
+  article,
+  onClose,
+  onSave,
+}: {
+  article?: any;
+  onClose: () => void;
+  onSave: () => void;
 }) {
   const [activeLang, setActiveLang] = useState<Lang>('en');
-  
+
   const [formData, setFormData] = useState({
     slug: '',
     category: 'News',
@@ -41,186 +46,243 @@ export default function DiscoverArticleEditor({
       th: { title: '', description: '', content: '' },
       zh: { title: '', description: '', content: '' },
       ko: { title: '', description: '', content: '' },
-    }
+    },
   });
-  
+
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     if (article) {
       const hasTranslations = !!article.translations;
-      
       setFormData({
         slug: article.slug || '',
         category: article.category || 'News',
         status: article.status || 'Draft',
         translations: {
-          en: { 
-             title: hasTranslations ? article.translations.en?.title || '' : article.title || '',
-             description: hasTranslations ? article.translations.en?.description || '' : article.description || '',
-             content: hasTranslations ? article.translations.en?.content || '' : article.content || '',
+          en: {
+            title: hasTranslations ? article.translations.en?.title || '' : article.title || '',
+            description: hasTranslations ? article.translations.en?.description || '' : article.description || '',
+            content: hasTranslations ? article.translations.en?.content || '' : article.content || '',
           },
-          th: { 
-             title: hasTranslations ? article.translations.th?.title || '' : '',
-             description: hasTranslations ? article.translations.th?.description || '' : '',
-             content: hasTranslations ? article.translations.th?.content || '' : '',
+          th: {
+            title: hasTranslations ? article.translations.th?.title || '' : '',
+            description: hasTranslations ? article.translations.th?.description || '' : '',
+            content: hasTranslations ? article.translations.th?.content || '' : '',
           },
-          zh: { 
-             title: hasTranslations ? article.translations.zh?.title || '' : '',
-             description: hasTranslations ? article.translations.zh?.description || '' : '',
-             content: hasTranslations ? article.translations.zh?.content || '' : '',
+          zh: {
+            title: hasTranslations ? article.translations.zh?.title || '' : '',
+            description: hasTranslations ? article.translations.zh?.description || '' : '',
+            content: hasTranslations ? article.translations.zh?.content || '' : '',
           },
-          ko: { 
-             title: hasTranslations ? article.translations.ko?.title || '' : '',
-             description: hasTranslations ? article.translations.ko?.description || '' : '',
-             content: hasTranslations ? article.translations.ko?.content || '' : '',
+          ko: {
+            title: hasTranslations ? article.translations.ko?.title || '' : '',
+            description: hasTranslations ? article.translations.ko?.description || '' : '',
+            content: hasTranslations ? article.translations.ko?.content || '' : '',
           },
-        }
+        },
       });
       setIsEditing(!!article.slug);
+    } else {
+      setIsEditing(false);
     }
   }, [article]);
 
   const handleGlobalChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === 'slug' ? value.toLowerCase().replace(/\s+/g, '-') : value,
+    }));
   };
 
   const handleTranslationChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       translations: {
         ...prev.translations,
         [activeLang]: {
           ...prev.translations[activeLang as keyof typeof prev.translations],
-          [name]: value
-        }
-      }
+          [name]: value,
+        },
+      },
     }));
   };
 
   const handleTiptapChange = (html: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       translations: {
         ...prev.translations,
         [activeLang]: {
           ...prev.translations[activeLang as keyof typeof prev.translations],
-          content: html
-        }
-      }
+          content: html,
+        },
+      },
     }));
   };
 
+  const revalidateAndIndex = async (slug: string, isPublished: boolean) => {
+    const paths = [
+      '/en/discover',
+      '/th/discover',
+      '/zh/discover',
+      '/ko/discover',
+      `/en/discover/${slug}`,
+      `/th/discover/${slug}`,
+      `/zh/discover/${slug}`,
+      `/ko/discover/${slug}`,
+    ];
+    await adminFetch('/api/revalidate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tags: ['discover'], paths }),
+    }).catch(console.error);
+
+    if (isPublished) {
+      await adminFetch('/api/indexnow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urls: paths }),
+      }).catch(console.error);
+    }
+  };
+
   const handleSave = async () => {
-    if (!formData.slug || !formData.translations.en.title) {
-      alert("Please enter at least an English Title and a Slug.");
+    setError('');
+    const cleanSlug = formData.slug.trim().toLowerCase();
+    if (!cleanSlug || !/^[a-z0-9-]+$/.test(cleanSlug)) {
+      setError('Slug must use lowercase letters, numbers, and hyphens only (e.g. asian-hyperpop-guide).');
       return;
     }
+    if (!formData.translations.en.title.trim()) {
+      setError('Please enter at least an English Title.');
+      return;
+    }
+
     setSaving(true);
     try {
-      await setDoc(doc(db, 'discovery_articles', formData.slug), {
-        ...formData,
-        updatedAt: new Date().toISOString()
-      });
+      const now = new Date().toISOString();
+      await setDoc(
+        doc(db, 'discovery_articles', cleanSlug),
+        {
+          ...formData,
+          slug: cleanSlug,
+          createdAt: article?.createdAt || now,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+      await revalidateAndIndex(cleanSlug, formData.status === 'Published');
       onSave();
-    } catch (error) {
-      console.error("Error saving article:", error);
-      alert("Failed to save article.");
+    } catch (err: any) {
+      console.error('Error saving article:', err);
+      setError(err.message || 'Failed to save article.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this article? This cannot be undone.")) return;
+    if (!confirm('Are you sure you want to delete this article? This cannot be undone.')) return;
     setSaving(true);
+    setError('');
     try {
       await deleteDoc(doc(db, 'discovery_articles', formData.slug));
+      await revalidateAndIndex(formData.slug, false);
       onSave();
-    } catch (error) {
-      console.error("Error deleting article:", error);
-      alert("Failed to delete article.");
+    } catch (err: any) {
+      console.error('Error deleting article:', err);
+      setError(err.message || 'Failed to delete article.');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div style={{ backgroundColor: 'var(--bg)', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden' }}>
-      <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'var(--surface)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <Button variant="outline" size="icon" onClick={onClose}>
+    <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="p-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-slate-50/70">
+        <div className="flex items-center gap-4">
+          <Button type="button" variant="outline" size="icon" onClick={onClose}>
             <ChevronLeft size={18} />
           </Button>
           <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: 0 }}>Create New Blog Post</h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>Write a new article for your topic hub.</p>
+            <h2 className="text-xl font-bold text-slate-900">
+              {isEditing ? 'Edit Blog Post' : 'Create New Blog Post'}
+            </h2>
+            <p className="text-slate-500 text-sm">
+              Write and localize editorial features for the Discover topic hub.
+            </p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div className="flex items-center gap-2">
           {isEditing && (
-            <Button variant="destructive" onClick={handleDelete} disabled={saving}>
+            <Button type="button" variant="destructive" onClick={handleDelete} disabled={saving}>
               <Trash2 size={16} className="mr-2" /> Delete
             </Button>
           )}
-          <Button onClick={handleSave} disabled={saving} style={{ backgroundColor: 'var(--primary)', color: '#fff' }}>
+          <Button type="button" onClick={handleSave} disabled={saving}>
             <Save size={16} className="mr-2" /> {saving ? 'Saving...' : 'Save Article'}
           </Button>
         </div>
       </div>
 
-      <div style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-        
+      <div className="p-6 md:p-8 space-y-8">
+        {error && (
+          <div className="p-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-sm font-medium">
+            {error}
+          </div>
+        )}
+
         {/* Global Settings */}
-        <div style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '8px', backgroundColor: 'var(--surface-light)' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Globe size={18} /> Global Settings (Applies to all languages)
+        <div className="p-5 border border-slate-200 rounded-xl bg-slate-50 space-y-4">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+            <Globe size={16} /> Global Settings (Applies to all languages)
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Post URL Slug</label>
-              <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{ padding: '0.75rem', backgroundColor: 'var(--surface-light)', color: 'var(--text-secondary)', borderRight: '1px solid var(--border)' }}>
+              <label className="block mb-1.5 text-sm font-medium text-slate-700">Post URL Slug</label>
+              <div className="flex border border-slate-200 rounded-lg overflow-hidden bg-white">
+                <div className="px-3 py-2.5 bg-slate-100 text-slate-500 border-r border-slate-200 text-sm font-mono">
                   /discover/
                 </div>
-                <input 
+                <input
                   name="slug"
                   value={formData.slug}
                   onChange={handleGlobalChange}
                   disabled={isEditing}
                   placeholder="your-unique-slug"
-                  style={{ flex: 1, padding: '0.75rem', border: 'none', backgroundColor: '#111111', color: '#f0f0f0', outline: 'none' }}
+                  className="flex-1 px-3 py-2.5 border-none bg-white text-slate-900 outline-none text-sm font-mono disabled:bg-slate-50 disabled:text-slate-500"
                 />
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Category</label>
-                <select 
+                <label className="block mb-1.5 text-sm font-medium text-slate-700">Category</label>
+                <select
                   name="category"
                   value={formData.category}
                   onChange={handleGlobalChange}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: '#111111', color: '#f0f0f0' }}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm"
                 >
-                  <option value="News" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>News / ข่าวสารทั่วไป</option>
-                  <option value="Review" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>Review / รีวิวเพลง</option>
-                  <option value="Editorial" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>Editorial / บทความพิเศษ</option>
-                  <option value="Announcement" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>Announcement / ประกาศค่าย</option>
+                  <option value="News">News / ข่าวสารทั่วไป</option>
+                  <option value="Review">Review / รีวิวเพลง</option>
+                  <option value="Editorial">Editorial / บทความพิเศษ</option>
+                  <option value="Announcement">Announcement / ประกาศค่าย</option>
                 </select>
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Status</label>
-                <select 
+                <label className="block mb-1.5 text-sm font-medium text-slate-700">Status</label>
+                <select
                   name="status"
                   value={formData.status}
                   onChange={handleGlobalChange}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: '#111111', color: '#f0f0f0' }}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm"
                 >
-                  <option value="Draft" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>Draft</option>
-                  <option value="Published" style={{ backgroundColor: '#111111', color: '#f0f0f0' }}>Published</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Published">Published</option>
                 </select>
               </div>
             </div>
@@ -229,63 +291,63 @@ export default function DiscoverArticleEditor({
 
         {/* Language Tabs */}
         <div>
-          <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: '1.5rem' }}>
-            {LANGUAGES.map(lang => (
+          <div className="flex flex-wrap border-b border-slate-200 mb-6 gap-1">
+            {LANGUAGES.map((lang) => (
               <button
                 key={lang.code}
+                type="button"
                 onClick={() => setActiveLang(lang.code)}
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  border: 'none',
-                  background: 'none',
-                  color: activeLang === lang.code ? 'var(--primary)' : 'var(--text-secondary)',
-                  borderBottom: activeLang === lang.code ? '2px solid var(--primary)' : '2px solid transparent',
-                  fontWeight: activeLang === lang.code ? 'bold' : 'normal',
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
+                className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+                  activeLang === lang.code
+                    ? 'text-indigo-600 border-indigo-600'
+                    : 'text-slate-500 border-transparent hover:text-slate-800'
+                }`}
               >
                 {lang.label} ({lang.code.toUpperCase()})
               </button>
             ))}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="space-y-6">
             <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Post Title ({LANGUAGES.find(l => l.code === activeLang)?.label})</label>
-              <input 
+              <label className="block mb-1.5 text-sm font-medium text-slate-700">
+                Post Title ({LANGUAGES.find((l) => l.code === activeLang)?.label})
+              </label>
+              <input
                 name="title"
                 value={formData.translations[activeLang as keyof typeof formData.translations].title}
                 onChange={handleTranslationChange}
-                placeholder={`Your amazing blog post title in ${LANGUAGES.find(l => l.code === activeLang)?.label}`}
-                style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: '#111111', color: '#f0f0f0' }}
+                placeholder={`Your blog post title in ${LANGUAGES.find((l) => l.code === activeLang)?.label}`}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Post Description ({LANGUAGES.find(l => l.code === activeLang)?.label})</label>
-              <textarea 
+              <label className="block mb-1.5 text-sm font-medium text-slate-700">
+                Post Description ({LANGUAGES.find((l) => l.code === activeLang)?.label})
+              </label>
+              <textarea
                 name="description"
                 value={formData.translations[activeLang as keyof typeof formData.translations].description}
                 onChange={handleTranslationChange}
-                placeholder="A short, catchy description for the blog list page."
+                placeholder="A short, catchy SEO meta description for this article."
                 rows={3}
-                style={{ width: '100%', padding: '0.75rem', borderRadius: '4px', border: '1px solid var(--border)', backgroundColor: '#111111', color: '#f0f0f0', resize: 'vertical' }}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-sm resize-y focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Content ({LANGUAGES.find(l => l.code === activeLang)?.label})</label>
-              <TiptapEditor 
-                key={activeLang} // Force remount when language changes so it loads new content properly
-                content={formData.translations[activeLang as keyof typeof formData.translations].content} 
-                onChange={handleTiptapChange} 
+              <label className="block mb-1.5 text-sm font-medium text-slate-700">
+                Content ({LANGUAGES.find((l) => l.code === activeLang)?.label})
+              </label>
+              <TiptapEditor
+                key={activeLang}
+                content={formData.translations[activeLang as keyof typeof formData.translations].content}
+                onChange={handleTiptapChange}
               />
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );

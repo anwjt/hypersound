@@ -6,14 +6,18 @@ import { LABEL_ROSTER } from '@/lib/artists'
 import { fetchYTMusicArtist } from '@/lib/ytmusic'
 import { notFound } from 'next/navigation'
 import { queueDiscoverySlug } from '@/lib/pseo-queue'
-import { db } from '@/lib/firebase'
-import { doc, getDoc, collection, getDocs } from 'firebase/firestore'
+import {
+  getCachedArticle,
+  getCachedPublishedArticles,
+  getCachedAllArtists,
+  getCachedAllLabels,
+} from '@/lib/fetchers'
 import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import ShareButtons from '@/components/ShareButtons/ShareButtons'
 import { autoLinkContent } from '@/lib/autoLinker'
 import { sanitizeHtml } from '@/lib/sanitize'
-import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates } from '@/lib/seo'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, safeJsonLdStringify } from '@/lib/seo'
 import styles from './discover.module.css'
 
 export const revalidate = 300
@@ -27,19 +31,31 @@ function parseSlug(slug: string) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, lang } = await params
   const keywords = parseSlug(slug).join(' ')
-  const description = `Explore ${keywords.toLowerCase()} on ${SITE_NAME}. Discover independent tracks, artist bios, and genre releases.`
+  const customArticle = await getCachedArticle(slug);
+
+  const translation = customArticle?.translations?.[lang] || customArticle?.translations?.['en'] || {};
+  const title = translation.title || customArticle?.title || `${keywords} | Discover`;
+  const rawDescription =
+    translation.description ||
+    customArticle?.description ||
+    `Explore ${keywords.toLowerCase()} on ${SITE_NAME}. Discover independent tracks, artist bios, and genre releases.`;
+  const description = String(rawDescription).replace(/<[^>]*>?/gm, '').substring(0, 158).trim();
 
   return {
-    title: `${keywords} | Discover`,
+    title,
     description,
     alternates: buildLanguageAlternates(`/discover/${slug}`, lang),
+    // Prevent Google Scaled Content Abuse on thin auto-generated fallback pages without editorial articles
+    robots: customArticle
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
     openGraph: {
-      title: `${keywords} | ${SITE_NAME}`,
+      title: `${title} | ${SITE_NAME}`,
       description,
       url: `${SITE_URL}/${lang}/discover/${slug}`,
       siteName: SITE_NAME,
       locale: OG_LOCALE_MAP[lang] || 'en_US',
-      type: 'website',
+      type: customArticle ? 'article' : 'website',
     },
   }
 }
@@ -49,24 +65,18 @@ export default async function DiscoverPage({ params }: PageProps) {
   const keywords = parseSlug(slug)
   const queryWords = keywords.map(k => k.toLowerCase())
   
-  // Fetch custom article and suggested articles
+  // Fetch custom article and suggested articles via cached fetchers
   let customArticle: any = null;
   let suggestedArticles: any[] = [];
   
   try {
-    const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
-    const allArticles = articlesSnap.docs
-      .map(d => ({ id: d.id, ...d.data() }))
-      .filter((a: any) => a.status === 'Published');
-      
-    const currentArticle = allArticles.find(a => a.id === slug);
+    const allArticles = await getCachedPublishedArticles();
+    const currentArticle = allArticles.find((a: any) => a.id === slug);
     if (currentArticle) {
       customArticle = currentArticle;
     }
-    
-    // Pick 3 random articles that are not the current one
-    const otherArticles = allArticles.filter(a => a.id !== slug);
-    suggestedArticles = otherArticles.sort(() => 0.5 - Math.random()).slice(0, 3);
+    const otherArticles = allArticles.filter((a: any) => a.id !== slug);
+    suggestedArticles = otherArticles.slice(0, 3);
   } catch (err) {
     console.error("Error fetching discover articles:", err);
   }
@@ -107,55 +117,52 @@ export default async function DiscoverPage({ params }: PageProps) {
   // Valid keyword found! Queue it for the dynamic sitemap asynchronously
   queueDiscoverySlug(slug).catch(console.error)
   
-  // Fetch tracks for these artists
-  const allTracks = []
-  const enrichedArtists = []
-  
-  for (const artist of artistsToFetch) {
-    const ytArtist = await fetchYTMusicArtist(artist.slug, artist.name)
-    let imageUrl: string | undefined | null = artist.image;
+  // Fetch tracks & auto-link dictionaries in parallel
+  const allTracks: any[] = []
+  const [artistResults, allDbArtists, allDbLabels] = await Promise.all([
+    Promise.all(
+      artistsToFetch.map(async (artist) => {
+        const ytArtist = await fetchYTMusicArtist(artist.slug, artist.name);
+        let imageUrl: string | undefined | null = artist.image;
 
-    if (ytArtist) {
-      if (!imageUrl && ytArtist.thumbnails?.length) {
-        imageUrl = ytArtist.thumbnails[ytArtist.thumbnails.length - 1].url;
-      }
+        if (ytArtist) {
+          if (!imageUrl && ytArtist.thumbnails?.length) {
+            imageUrl = ytArtist.thumbnails[ytArtist.thumbnails.length - 1].url;
+          }
 
-      const songsOrSingles = ytArtist.songs?.results || (ytArtist as any).singles?.results || []
-      const mappedTracks = songsOrSingles.map((track: any) => ({
-        id: track.videoId || track.browseId || track.title,
-        title: track.title,
-        artistName: artist.name,
-        artistSlug: artist.slug,
-        type: track.album?.name || track.type || 'Single',
-        coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
-      }))
-      allTracks.push(...mappedTracks)
-    }
+          const songsOrSingles = ytArtist.songs?.results || (ytArtist as any).singles?.results || [];
+          const mappedTracks = songsOrSingles.map((track: any) => ({
+            id: track.videoId || track.browseId || track.title,
+            title: track.title,
+            artistName: artist.name,
+            artistSlug: artist.slug,
+            type: track.album?.name || track.type || 'Single',
+            coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
+          }));
+          allTracks.push(...mappedTracks);
+        }
 
-    enrichedArtists.push({
-      ...artist,
-      image: imageUrl || generateAvatar(artist.name)
-    })
-  }
+        return {
+          ...artist,
+          image: imageUrl || generateAvatar(artist.name),
+        };
+      })
+    ),
+    getCachedAllArtists(),
+    getCachedAllLabels(),
+  ]);
+  const enrichedArtists = artistResults;
 
   // Generate Auto-Links Dictionary
   const autoLinksDict: Record<string, string> = {};
-  
-  // Add Artists to dict
-  const allDbArtistsSnap = await getDocs(collection(db, 'artists'));
-  allDbArtistsSnap.docs.forEach(doc => {
-    const data = doc.data();
-    if (data.name) autoLinksDict[data.name] = `/${lang}/artists/${doc.id}`;
+  allDbArtists.forEach((data: any) => {
+    if (data.name) autoLinksDict[data.name] = `/${lang}/artists/${data.slug}`;
   });
   LABEL_ROSTER.forEach(artist => {
     autoLinksDict[artist.name] = `/${lang}/artists/${artist.slug}`;
   });
-
-  // Add Labels to dict
-  const allDbLabelsSnap = await getDocs(collection(db, 'labels'));
-  allDbLabelsSnap.docs.forEach(doc => {
-    const data = doc.data();
-    if (data.name) autoLinksDict[data.name] = `/${lang}/labels/${doc.id}`;
+  allDbLabels.forEach((data: any) => {
+    if (data.name) autoLinksDict[data.name] = `/${lang}/labels/${data.slug}`;
   });
   
   // Apply Auto-Linker and Sanitize for XSS defense
@@ -184,7 +191,7 @@ export default async function DiscoverPage({ params }: PageProps) {
     <div className={styles.page}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
@@ -266,7 +273,7 @@ export default async function DiscoverPage({ params }: PageProps) {
           </div>
 
           <div className={styles.sidebar}>
-            <ShareButtons title={displayTitle} />
+            <ShareButtons title={customArticle ? displayTitle : `Discover: ${keywords.join(' ')}`} />
 
             {enrichedArtists.length > 0 && (
               <div>

@@ -1,7 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LABEL_ROSTER } from '@/lib/artists';
+import { getLabelSlug } from '@/lib/artists';
+import { getMergedOrderedRoster } from '@/lib/artist-helpers';
 import { generateAvatar } from '@/lib/utils';
 import styles from './related-artists.module.css';
 
@@ -11,16 +12,18 @@ interface RelatedArtistsProps {
   lang?: string;
 }
 
-export default function RelatedArtists({ currentSlug, currentLabel, lang = 'en' }: RelatedArtistsProps) {
+export default async function RelatedArtists({ currentSlug, currentLabel, lang = 'en' }: RelatedArtistsProps) {
   const normCurrentSlug = currentSlug.toLowerCase().trim();
-  const otherArtists = LABEL_ROSTER.filter(a => a.slug.toLowerCase().trim() !== normCurrentSlug);
+  const roster = await getMergedOrderedRoster();
+  const otherArtists = roster.filter(a => a.slug.toLowerCase().trim() !== normCurrentSlug);
+  const currentLabelSlug = currentLabel ? getLabelSlug(currentLabel) : '';
 
-  // Split into same-label artists and others
+  // Split into same-label artists and others using exact division slug match
   const sameLabelArtists = otherArtists.filter(a => 
-    currentLabel && a.label.toLowerCase().includes(currentLabel.toLowerCase())
+    currentLabelSlug && getLabelSlug(a.label || '') === currentLabelSlug
   );
   const differentLabelArtists = otherArtists.filter(a => 
-    !currentLabel || !a.label.toLowerCase().includes(currentLabel.toLowerCase())
+    !currentLabelSlug || getLabelSlug(a.label || '') !== currentLabelSlug
   );
 
   // Prioritize same label, take up to 4
@@ -56,7 +59,7 @@ export default function RelatedArtists({ currentSlug, currentLabel, lang = 'en' 
           return (
             <Link 
               key={artist.slug}
-              href={`/${lang}/artists/${artist.slug}?ref=related_artists`}
+              href={`/${lang}/artists/${artist.slug}`}
               className={styles.card}
             >
               <div className={styles.imageWrap}>

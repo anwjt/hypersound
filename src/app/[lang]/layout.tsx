@@ -1,7 +1,10 @@
 import '../globals.css'
 import type { Metadata, Viewport } from 'next'
+import { Space_Grotesk, Space_Mono, Inter, Playfair_Display, Outfit } from 'next/font/google'
 import PlatformMarqueeWrapper from '@/components/PlatformMarquee/PlatformMarqueeWrapper'
+import SpotlightPlayerWrapper from '@/components/SpotlightPlayer/SpotlightPlayerWrapper'
 import Tracker from '@/components/Tracker'
+import LocaleAutoDetector from '@/components/LocaleAutoDetector'
 import Script from 'next/script'
 import {
   SITE_URL,
@@ -10,7 +13,44 @@ import {
   LABEL_DIVISIONS,
   buildLanguageAlternates,
   getLocalizedHomeSeo,
+  safeJsonLdStringify,
 } from '@/lib/seo'
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-space-grotesk',
+  display: 'swap',
+})
+
+const spaceMono = Space_Mono({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-space-mono',
+  display: 'swap',
+})
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['300', '400', '500'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-playfair-display',
+  display: 'swap',
+})
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  variable: '--font-outfit',
+  display: 'swap',
+})
 
 export async function generateMetadata({
   params,
@@ -32,7 +72,7 @@ export async function generateMetadata({
       'hypersound.space',
       'Hypersound Record Label',
       'Hypersound Music Collective',
-      'ASAP LABEL',
+      'ASAP MUSIC LABEL',
       'DRXAMCORE LAB',
       'UN:SEEN RECORDS',
       'HypeSound CN Labels',
@@ -149,17 +189,23 @@ export default async function RootLayout({
 }) {
   const { lang } = await params
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html
+      lang={lang}
+      className={`${spaceGrotesk.variable} ${spaceMono.variable} ${inter.variable} ${playfair.variable} ${outfit.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(organizationSchema) }}
         />
       </head>
       <body suppressHydrationWarning>
+        <LocaleAutoDetector />
         <Tracker />
         {children}
         <PlatformMarqueeWrapper />
+        <SpotlightPlayerWrapper />
         {process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN && (
           <Script
             defer

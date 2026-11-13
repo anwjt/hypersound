@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -37,6 +37,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
     <div className={styles.menuBar}>
       <div className={styles.buttonGroup}>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleBold().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('bold') ? styles.isActive : ''}`}
           title="Bold"
@@ -44,6 +45,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Bold size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleItalic().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('italic') ? styles.isActive : ''}`}
           title="Italic"
@@ -51,6 +53,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Italic size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleStrike().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('strike') ? styles.isActive : ''}`}
           title="Strikethrough"
@@ -58,6 +61,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Strikethrough size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleUnderline().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('underline') ? styles.isActive : ''}`}
           title="Underline"
@@ -70,6 +74,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
       <div className={styles.buttonGroup}>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleHeading({ level: 1 }).run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('heading', { level: 1 }) ? styles.isActive : ''}`}
           title="Heading 1"
@@ -77,6 +82,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Heading1 size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleHeading({ level: 2 }).run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('heading', { level: 2 }) ? styles.isActive : ''}`}
           title="Heading 2"
@@ -84,6 +90,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Heading2 size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleHeading({ level: 3 }).run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('heading', { level: 3 }) ? styles.isActive : ''}`}
           title="Heading 3"
@@ -96,6 +103,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
       <div className={styles.buttonGroup}>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().setTextAlign('left').run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive({ textAlign: 'left' }) ? styles.isActive : ''}`}
           title="Align Left"
@@ -103,6 +111,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <AlignLeft size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().setTextAlign('center').run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive({ textAlign: 'center' }) ? styles.isActive : ''}`}
           title="Align Center"
@@ -110,6 +119,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <AlignCenter size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().setTextAlign('right').run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive({ textAlign: 'right' }) ? styles.isActive : ''}`}
           title="Align Right"
@@ -122,6 +132,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
       <div className={styles.buttonGroup}>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleBulletList().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('bulletList') ? styles.isActive : ''}`}
           title="Bullet List"
@@ -129,6 +140,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <List size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleOrderedList().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('orderedList') ? styles.isActive : ''}`}
           title="Ordered List"
@@ -136,6 +148,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <ListOrdered size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().toggleBlockquote().run(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('blockquote') ? styles.isActive : ''}`}
           title="Blockquote"
@@ -143,6 +156,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Quote size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); toggleLink(); }}
           className={`${styles.toolbarBtn} ${editor.isActive('link') ? styles.isActive : ''}`}
           title="Link"
@@ -150,6 +164,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <LinkIcon size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().setHorizontalRule().run(); }}
           className={styles.toolbarBtn}
           title="Horizontal Rule"
@@ -162,6 +177,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
       <div className={styles.buttonGroup}>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().undo().run(); }}
           disabled={!editor.can().undo()}
           className={styles.toolbarBtn}
@@ -170,6 +186,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
           <Undo size={16} />
         </button>
         <button
+          type="button"
           onClick={(e) => { e.preventDefault(); editor.chain().focus().redo().run(); }}
           disabled={!editor.can().redo()}
           className={styles.toolbarBtn}
@@ -184,6 +201,7 @@ const MenuBar = ({ editor }: { editor: any }) => {
 
 const TiptapEditor: React.FC<TiptapEditorProps> = ({ content, onChange }) => {
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit,
       Underline,
@@ -195,6 +213,12 @@ const TiptapEditor: React.FC<TiptapEditorProps> = ({ content, onChange }) => {
       onChange(editor.getHTML());
     },
   });
+
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content || '', { emitUpdate: false });
+    }
+  }, [content, editor]);
 
   return (
     <div className={styles.editorContainer}>

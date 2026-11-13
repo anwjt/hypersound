@@ -2,18 +2,34 @@ import { NextRequest, NextResponse } from 'next/server';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { revalidateTag, revalidatePath } from 'next/cache';
+import { verifyAdminRequest } from '@/lib/admin-auth';
+import { i18n } from '@/i18n';
 
 export const dynamic = 'force-dynamic';
-
-export async function GET(req: NextRequest) {
-  return handleSeed(req);
-}
 
 export async function POST(req: NextRequest) {
   return handleSeed(req);
 }
 
 async function handleSeed(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const queryKey = searchParams.get('key');
+  const expectedSecret = process.env.ADMIN_SEED_SECRET;
+
+  const { authorized } = await verifyAdminRequest(req, expectedSecret);
+  const isDevBypass =
+    process.env.NODE_ENV === 'development' && queryKey === 'dev-seed-admin';
+
+  if (!authorized && !isDevBypass) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Unauthorized. Admin token or ADMIN_SEED_SECRET required.',
+      },
+      { status: 401 }
+    );
+  }
+
   try {
     const timestamp = new Date().toISOString();
 
@@ -21,7 +37,7 @@ async function handleSeed(req: NextRequest) {
     const homepageData = {
       heroTitle: 'Redefining the Sound of Tomorrow.',
       heroSubtitle: 'Hypersound Music is a global collective of independent labels shaping the future of pop, electronic, and underground music. From K-Pop to Phonk, from human emotion to artificial precision.',
-      marqueeItems: 'mochix, ASAP LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A',
+      marqueeItems: 'mochix, ASAP MUSIC LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A',
       translations: {
         en: {
           heroTitle: 'Redefining the Sound of Tomorrow.',
@@ -36,7 +52,7 @@ async function handleSeed(req: NextRequest) {
           heroSubtitle: 'Hypersound Music 是一个全球性的独立厂牌联盟，致力于塑造流行、电子与地下音乐的未来。从 K-Pop 到 Phonk，从人类情感的共鸣到人工智能的精准。'
         },
         ko: {
-          heroTitle: '내일의 사智能를 재정의하다',
+          heroTitle: '내일의 사운드를 재정의하다',
           heroSubtitle: 'Hypersound Music은 팝, 일렉트로닉, 언더그라운드 음악의 미래를 만들어가는 글로벌 독립 음반사 연합입니다. K-Pop부터 Phonk까지, 인간의 감성에서 인공적인 정교함까지.'
         }
       },
@@ -50,7 +66,7 @@ async function handleSeed(req: NextRequest) {
       domain: 'hypersound.space',
       copyright: 'Hypersound Music · All rights reserved',
       footerLinks: [
-        { label: 'ASAP LABEL', url: '/labels/asap-label' },
+        { label: 'ASAP MUSIC LABEL', url: '/labels/asap-label' },
         { label: 'DRXAMCORE LAB', url: '/labels/drxamcore-lab' },
         { label: 'UN:SEEN RECORDS', url: '/labels/unseen-records' },
         { label: 'HypeSound CN Labels', url: '/labels/hypersound-cn-labels' },
@@ -105,11 +121,13 @@ async function handleSeed(req: NextRequest) {
 
     // Bust cache immediately
     try {
-      (revalidateTag as any)('settings');
-      (revalidatePath as any)('/');
-      (revalidatePath as any)('/terms');
-      (revalidatePath as any)('/privacy');
-    } catch (e) {
+      (revalidateTag as any)('settings', 'max');
+      for (const loc of i18n.locales) {
+        (revalidatePath as any)(`/${loc}`);
+        (revalidatePath as any)(`/${loc}/terms`);
+        (revalidatePath as any)(`/${loc}/privacy`);
+      }
+    } catch {
       // ignore
     }
 

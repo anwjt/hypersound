@@ -71,7 +71,7 @@ export default function ArtistsRosterClient({
           </div>
 
           <div className={styles.heroMetrics}>
-            <AudioWaveform isPlaying bars={10} color="#A5B4FC" height={28} />
+            <AudioWaveform active label="ROSTER // ACTIVE" />
             <div className={styles.metricItem}>
               <span className={styles.metricValue}>{artists.length}</span>
               <span className={styles.metricLabel}>Signed Artists</span>

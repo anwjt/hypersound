@@ -1,5 +1,6 @@
 import { getCachedSettings } from '@/lib/fetchers';
 import { sanitizeHtml } from '@/lib/sanitize';
+import { buildLanguageAlternates, getLocalizedLegalSeo } from '@/lib/seo';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher';
@@ -11,19 +12,11 @@ type PageProps = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang } = await params;
+  const seo = getLocalizedLegalSeo(lang, 'terms');
   return {
-    title: 'Terms of Service',
-    description: 'Terms of Service for Hypersound Music.',
-    alternates: {
-      canonical: `/${lang}/terms`,
-      languages: {
-        en: '/en/terms',
-        th: '/th/terms',
-        zh: '/zh/terms',
-        ko: '/ko/terms',
-        'x-default': '/en/terms',
-      },
-    },
+    title: seo.title,
+    description: seo.description,
+    alternates: buildLanguageAlternates('/terms', lang),
   };
 }
 

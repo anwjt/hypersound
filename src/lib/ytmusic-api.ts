@@ -63,24 +63,27 @@ export interface YTArtist {
   }
 }
 
-async function ytPost(endpoint: string, body: object, bypassCache = false): Promise<any> {
+async function ytPost(endpoint: string, body: object): Promise<any> {
   const url = `${YTMUSIC_BASE}/${endpoint}?prettyPrint=false`
-  const fetchOptions: RequestInit & { next?: { revalidate: number } } = {
-    method: 'POST',
-    headers: YTMUSIC_HEADERS,
-    body: JSON.stringify({ ...body, context: YTMUSIC_CONTEXT }),
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 8000)
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: YTMUSIC_HEADERS,
+      body: JSON.stringify({ ...body, context: YTMUSIC_CONTEXT }),
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      throw new Error(`YTMusic API error: ${res.status} - ${text.slice(0, 200)}`)
+    }
+    return res.json()
+  } finally {
+    clearTimeout(timeoutId)
   }
-  if (bypassCache) {
-    fetchOptions.cache = 'no-store'
-  } else {
-    fetchOptions.next = { revalidate: 3600 }
-  }
-  const res = await fetch(url, fetchOptions)
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`YTMusic API error: ${res.status} - ${text.slice(0, 200)}`)
-  }
-  return res.json()
 }
 
 function parseThumbnails(thumb: any): { url: string; width: number; height: number }[] {

@@ -43,8 +43,10 @@ export default function Tracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Only track if not in Admin Control
-    if (pathname && !pathname.startsWith('/admin-control') && !pathname.startsWith('/cms')) {
+    const isAdminHost =
+      typeof window !== 'undefined' && window.location.hostname.startsWith('admin-control.');
+    // Only track if not in Admin Control (subdomain or path)
+    if (!isAdminHost && pathname && !pathname.startsWith('/admin-control') && !pathname.startsWith('/cms')) {
       const timer = setTimeout(() => {
         sendTelemetry({
           type: 'pageview',

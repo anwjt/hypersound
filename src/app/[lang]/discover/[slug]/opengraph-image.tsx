@@ -1,6 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { doc, getDoc, collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getCachedArticle } from '@/lib/fetchers';
 
 export const alt = 'Hypersound Discover Article';
 export const size = { width: 1200, height: 630 };
@@ -17,10 +16,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   let category = 'TOPIC';
   
   try {
-    const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
-    const currentArticle = articlesSnap.docs.find(d => d.id === slug);
-    if (currentArticle) {
-      const data = currentArticle.data();
+    const data = await getCachedArticle(slug);
+    if (data) {
       // We'll use the english title as a fallback if language isn't available in OG generation easily
       title = data.translations?.['en']?.title || data.title || title;
       category = data.category || category;
@@ -75,19 +72,17 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
           
           <div style={{ 
-            fontSize: 86, 
+            fontSize: 78, 
             fontWeight: 'bold', 
-            lineHeight: 1.1,
+            lineHeight: 1.15,
             letterSpacing: '-0.02em',
             color: 'white',
             marginBottom: 60,
             maxWidth: '900px',
-            display: '-webkit-box',
-            WebkitLineClamp: 3,
-            WebkitBoxOrient: 'vertical',
+            maxHeight: '280px',
             overflow: 'hidden'
           }}>
-            {title}
+            {title.length > 90 ? `${title.slice(0, 87)}...` : title}
           </div>
           
           <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto' }}>

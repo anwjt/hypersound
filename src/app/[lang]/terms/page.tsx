@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { getCachedSettings } from '@/lib/fetchers';
 import { sanitizeHtml } from '@/lib/sanitize';
+import { buildLanguageAlternates, getLocalizedLegalSeo, SITE_NAME } from '@/lib/seo';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import styles from './policy.module.css';
@@ -10,23 +11,15 @@ type PageProps = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang } = await params;
+  const seo = getLocalizedLegalSeo(lang, 'terms');
 
   return {
-    title: 'Terms of Service',
-    description: 'Official Terms of Service, copyright licensing, and platform policies for Hypersound Music.',
-    alternates: {
-      canonical: `/${lang}/terms`,
-      languages: {
-        en: '/en/terms',
-        th: '/th/terms',
-        zh: '/zh/terms',
-        ko: '/ko/terms',
-        'x-default': '/en/terms',
-      },
-    },
+    title: seo.title,
+    description: seo.description,
+    alternates: buildLanguageAlternates('/terms', lang),
     openGraph: {
-      title: 'Terms of Service | Hypersound Music',
-      description: 'Official Terms of Service and copyright licensing for Hypersound Music.',
+      title: `${seo.title} | ${SITE_NAME}`,
+      description: seo.description,
       type: 'website',
     },
   };

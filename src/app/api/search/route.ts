@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
+import {
+  getCachedAllArtists,
+  getCachedAllLabels,
+  getCachedPublishedArticles,
+} from '@/lib/fetchers';
 
 function fuzzyMatch(query: string, text: string) {
   if (!text) return false;
@@ -21,8 +24,7 @@ export async function GET(req: NextRequest) {
   try {
     const results: any[] = [];
 
-    const dbArtistsSnap = await getDocs(collection(db, 'artists'));
-    const dbArtists = dbArtistsSnap.docs.map((d) => ({ slug: d.id, ...d.data() }));
+    const dbArtists = await getCachedAllArtists();
 
     const allArtists = [...LABEL_ROSTER];
     dbArtists.forEach((dba: any) => {
@@ -47,9 +49,8 @@ export async function GET(req: NextRequest) {
       }
     });
 
-    const dbLabelsSnap = await getDocs(collection(db, 'labels'));
-    dbLabelsSnap.docs.forEach((doc) => {
-      const data = doc.data();
+    const dbLabels = await getCachedAllLabels();
+    dbLabels.forEach((data: any) => {
       const searchableText = `${data.name} ${data.description || ''}`;
       if (fuzzyMatch(rawQuery, searchableText)) {
         results.push({
@@ -57,16 +58,13 @@ export async function GET(req: NextRequest) {
           title: data.name,
           subtitle: 'Label',
           image: data.logoUrl,
-          url: `/labels/${doc.id}`,
+          url: `/labels/${data.id || data.slug}`,
         });
       }
     });
 
-    const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
-    articlesSnap.docs.forEach((doc) => {
-      const data = doc.data();
-      if (data.status !== 'Published') return;
-
+    const publishedArticles = await getCachedPublishedArticles();
+    publishedArticles.forEach((data: any) => {
       const searchableText = `${data.title} ${data.category || ''} ${data.content || ''}`;
       if (fuzzyMatch(rawQuery, searchableText)) {
         results.push({
@@ -74,13 +72,13 @@ export async function GET(req: NextRequest) {
           title: data.title,
           subtitle: data.category || 'Discover',
           image: data.coverImage,
-          url: `/discover/${doc.id}`,
+          url: `/discover/${data.id || data.slug}`,
         });
       }
     });
 
     return NextResponse.json(
-      { results },
+      { results: results.slice(0, 20) },
       {
         headers: {
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',

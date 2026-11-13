@@ -5,7 +5,7 @@
   min-height: 100vh;
   background: #000;
   color: #fff;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   overflow: hidden;
 }
 
@@ -92,7 +92,7 @@
   background: transparent;
   border: 1px solid rgba(255, 0, 255, 0.4);
   color: #FF00FF;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -127,7 +127,7 @@
 }
 
 .heroTag {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   color: #ff003c;
   letter-spacing: 0.3em;
@@ -137,7 +137,7 @@
 }
 
 .artistName {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-outfit, 'Outfit'), sans-serif;
   font-size: clamp(3rem, 10vw, 8rem);
   font-weight: 900;
   line-height: 0.95;
@@ -217,7 +217,7 @@
   font-size: 0.85rem;
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.4);
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
 }
 
 /* Divider */

@@ -72,7 +72,7 @@
 }
 
 .vinylInitial {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-muted);
@@ -145,7 +145,7 @@
 }
 
 .placeholderLetter {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: clamp(3.5rem, 8vw, 5.5rem);
   font-weight: 700;
   color: #222222;
@@ -168,7 +168,7 @@
 }
 
 .catalogCode {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.15em;
   color: var(--text-secondary);
@@ -180,7 +180,7 @@
 }
 
 .editionIndicator {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.1em;
   color: var(--text-muted);
@@ -230,7 +230,7 @@
 }
 
 .stylePill {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -238,7 +238,7 @@
 }
 
 .viewDiscography {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.12em;
   color: var(--text-secondary);
@@ -253,7 +253,7 @@
 }
 
 .name {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text);
@@ -264,7 +264,7 @@
 }
 
 .labelText {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.15em;
   text-transform: uppercase;

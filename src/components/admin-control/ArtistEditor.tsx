@@ -13,7 +13,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Plus, Trash2, Search, Loader2, CheckCircle2, AlertTriangle, User, FileText, LinkIcon, Music } from 'lucide-react';
 import { LABEL_ROSTER } from '@/lib/artists';
 import { adminFetch } from '@/lib/admin-client';
-import TiptapEditor from './TiptapEditor';
+import dynamic from 'next/dynamic';
+
+const TiptapEditor = dynamic(() => import('./TiptapEditor'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-64 border rounded-md flex items-center justify-center text-muted-foreground bg-muted/20">
+      Loading Editor...
+    </div>
+  ),
+});
 
 interface PlatformLink {
   platform: string;
@@ -27,6 +36,8 @@ export interface ManualRelease {
   releaseDate: string;
   coverUrl: string;
   url: string;
+  isrcCode?: string;
+  duration?: string;
 }
 
 interface ArtistData {
@@ -39,6 +50,12 @@ interface ArtistData {
   image?: string;
   style: string;
   ytChannelId?: string;
+  spotifyUrl?: string;
+  appleMusicUrl?: string;
+  wikidataUrl?: string;
+  musicBrainzId?: string;
+  bookingEmail?: string;
+  epkBioShort?: string;
   platformLinks?: PlatformLink[];
   manualReleases?: ManualRelease[];
   hiddenReleases?: string[];
@@ -68,6 +85,12 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
     image: artist.image || '',
     style: artist.style || '',
     ytChannelId: artist.ytChannelId || '',
+    spotifyUrl: artist.spotifyUrl || '',
+    appleMusicUrl: artist.appleMusicUrl || '',
+    wikidataUrl: artist.wikidataUrl || '',
+    musicBrainzId: artist.musicBrainzId || '',
+    bookingEmail: artist.bookingEmail || '',
+    epkBioShort: artist.epkBioShort || '',
     platformLinks: artist.platformLinks?.length ? artist.platformLinks : [...DEFAULT_PLATFORMS],
     manualReleases: artist.manualReleases || [],
     hiddenReleases: artist.hiddenReleases || []
@@ -213,6 +236,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
       const albums = ytData.albums?.results || [];
       
       const combined = [
+        ...songs.map((s: any) => ({ ...s, _category: 'Song' })),
         ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
         ...albums.map((a: any) => ({ ...a, _category: 'Album' }))
       ];
@@ -263,8 +287,9 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.slug) {
-      setError('Slug is required.');
+    const cleanSlug = formData.slug.trim().toLowerCase();
+    if (!cleanSlug || !/^[a-z0-9-]+$/.test(cleanSlug)) {
+      setError('Slug must contain only lowercase letters, numbers, and hyphens.');
       return;
     }
 
@@ -274,15 +299,28 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
     try {
       const payload = {
         ...formData,
+        slug: cleanSlug,
         updatedAt: new Date().toISOString()
       };
-      await setDoc(doc(db, 'artists', formData.slug), payload, { merge: true });
+      await setDoc(doc(db, 'artists', cleanSlug), payload, { merge: true });
       
+      const artistUrls = [
+        `/en/artists/${cleanSlug}`,
+        `/th/artists/${cleanSlug}`,
+        `/zh/artists/${cleanSlug}`,
+        `/ko/artists/${cleanSlug}`,
+      ];
       // Auto revalidate artists cache and homepage
       try {
         await adminFetch('/api/revalidate', {
           method: 'POST',
-          body: JSON.stringify({ tag: 'artists', path: '/' })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: ['artists'], paths: ['/', '/en', '/th', '/zh', '/ko', ...artistUrls] })
+        });
+        await adminFetch('/api/indexnow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls: artistUrls })
         });
       } catch (revErr) {
         console.warn('Revalidation warning:', revErr);
@@ -361,7 +399,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             <p className="text-xs text-muted-foreground">This will overwrite the Artist Name, Description, and Image fields below.</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Unique Slug</Label>
               <Input name="slug" value={formData.slug} onChange={handleChange} required placeholder="e.g. mochix" disabled={!!artist.slug} />
@@ -369,7 +407,7 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Artist Name</Label>
               <Input name="name" value={formData.name} onChange={handleChange} required />
@@ -438,6 +476,36 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
             <Label>Short Description</Label>
             <Textarea name="description" value={formData.description} onChange={handleChange} rows={3} required />
             <p className="text-[10px] text-muted-foreground">Displayed on the homepage and top of the artist profile.</p>
+          </div>
+          <div className="space-y-4 pt-4 border-t">
+            <Label className="text-base">Official Knowledge Graph &amp; Press Identifiers</Label>
+            <p className="text-xs text-muted-foreground">Used for Google MusicGroup Knowledge Panel sameAs entity disambiguation and the artist Press EPK bar.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label className="text-xs">Spotify Artist URL</Label>
+                <Input name="spotifyUrl" type="url" value={formData.spotifyUrl || ''} onChange={handleChange} placeholder="https://open.spotify.com/artist/..." />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Apple Music Artist URL</Label>
+                <Input name="appleMusicUrl" type="url" value={formData.appleMusicUrl || ''} onChange={handleChange} placeholder="https://music.apple.com/artist/..." />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Wikidata Entity URL</Label>
+                <Input name="wikidataUrl" type="url" value={formData.wikidataUrl || ''} onChange={handleChange} placeholder="https://www.wikidata.org/wiki/Q..." />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">MusicBrainz ID / URL</Label>
+                <Input name="musicBrainzId" value={formData.musicBrainzId || ''} onChange={handleChange} placeholder="mbid UUID or https://musicbrainz.org/artist/..." />
+              </div>
+              <div className="space-y-1 md:col-span-2">
+                <Label className="text-xs">Booking / Press Contact Email</Label>
+                <Input name="bookingEmail" type="email" value={formData.bookingEmail || ''} onChange={handleChange} placeholder="management@example.com (leave empty if none)" />
+              </div>
+              <div className="space-y-1 md:col-span-2">
+                <Label className="text-xs">Short Press EPK Bio (1-paragraph press copy)</Label>
+                <Textarea name="epkBioShort" value={formData.epkBioShort || ''} onChange={handleChange} rows={2} placeholder="Concise press release biography for journalists & sync supervisors..." />
+              </div>
+            </div>
           </div>
         </div>
         )}
@@ -562,9 +630,19 @@ export default function ArtistEditor({ artist, labels = [], styles = [], onSaved
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-xs">Cover Art URL</Label>
-                    <Input type="url" value={release.coverUrl} onChange={(e) => handleReleaseChange(i, 'coverUrl', e.target.value)} placeholder="https://..." />
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Cover Art URL</Label>
+                      <Input type="url" value={release.coverUrl} onChange={(e) => handleReleaseChange(i, 'coverUrl', e.target.value)} placeholder="https://..." />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">ISRC Code (Optional)</Label>
+                      <Input value={release.isrcCode || ''} onChange={(e) => handleReleaseChange(i, 'isrcCode', e.target.value)} placeholder="USRC17607839" />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">ISO Duration (Optional)</Label>
+                      <Input value={release.duration || ''} onChange={(e) => handleReleaseChange(i, 'duration', e.target.value)} placeholder="PT3M24S" />
+                    </div>
                   </div>
                 </div>
               ))}

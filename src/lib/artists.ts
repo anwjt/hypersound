@@ -1,9 +1,9 @@
 export const LABEL_ROSTER = [
   {
     id: '1', slug: 'mochix', name: 'mochix', fullName: 'mochix',
-    label: 'ASAP LABEL',
+    label: 'ASAP MUSIC LABEL',
     description: 'Korean singer delivering dreamy K-pop melodies with neon-soaked aesthetics.',
-    bio: 'mochix is a Korean vocalist under ASAP LABEL, known for blending ethereal vocal textures with modern K-pop production.',
+    bio: 'mochix is a Korean vocalist under ASAP MUSIC LABEL, known for blending ethereal vocal textures with modern K-pop production.',
     image: null, style: 'K-Pop', releases: [] as any[],
     platformLinks: [
       { platform: 'YouTube', url: '' },
@@ -37,9 +37,9 @@ export const LABEL_ROSTER = [
   },
   {
     id: '3', slug: 'mean', name: 'M3AN', fullName: 'M3AN',
-    label: 'M3AN division · ASAP LABEL',
+    label: 'M3AN division · ASAP MUSIC LABEL',
     description: 'Thai string pop artist crafting elegant modern soundscapes.',
-    bio: 'M3AN represents the M3AN division under ASAP LABEL, bridging Thai string music with contemporary pop.',
+    bio: 'M3AN represents the M3AN division under ASAP MUSIC LABEL, bridging Thai string music with contemporary pop.',
     image: null, style: 'Thai Pop', releases: [] as any[],
     platformLinks: [
       { platform: 'YouTube', url: '' },
@@ -61,7 +61,7 @@ export const LABEL_ROSTER = [
   },
   {
     id: '5', slug: 'kagi', name: 'Kagi', fullName: 'Kagi',
-    label: 'Kagi Division · ASAP LABEL',
+    label: 'Kagi Division · ASAP MUSIC LABEL',
     description: 'Futuristic international artist bridging human emotion and machine precision.',
     bio: 'Kagi operates at the frontier of electronic music, channeling the aesthetic of artificial intelligence into sound.',
     image: null, style: 'Electronic / Futuristic', releases: [] as any[],
@@ -85,9 +85,9 @@ export const LABEL_ROSTER = [
   },
   {
     id: '7', slug: 'hanna', name: 'H4N:N/A', fullName: 'H4N:N/A',
-    label: 'ASAP LABEL',
+    label: 'ASAP MUSIC LABEL',
     description: 'A vibrant blend of cutie hyper pop and digital aesthetics.',
-    bio: 'H4N:N/A brings a fresh cutie hyper pop energy under ASAP LABEL.',
+    bio: 'H4N:N/A brings a fresh cutie hyper pop energy under ASAP MUSIC LABEL.',
     image: null, style: 'cutie hyper pop', releases: [] as any[],
     platformLinks: [
       { platform: 'YouTube', url: '' },
@@ -98,14 +98,16 @@ export const LABEL_ROSTER = [
 ]
 
 export function getLabelSlug(label: string): string {
-  // Try to match the exact label strings from our labels mapping
-  if (label.includes('ASAP LABEL') && !label.includes('division') && !label.includes('Division')) return 'asap-label'
+  // Match divisions first before parent ASAP MUSIC LABEL
+  if (label.includes('M3AN division')) return 'm3an-division'
+  if (label.includes('Kagi Division')) return 'kagi-division'
+  if ((label.includes('ASAP MUSIC LABEL') || label.includes('ASAP LABEL')) && !label.includes('division') && !label.includes('Division')) {
+    return 'asap-label'
+  }
   if (label.includes('DRXAMCORE LAB')) return 'drxamcore-lab'
   if (label.includes('UN:SEEN RECORDS')) return 'unseen-records'
   if (label.includes('HypeSound CN Labels')) return 'hypersound-cn-labels'
-  if (label.includes('M3AN division')) return 'm3an-division'
-  if (label.includes('Kagi Division')) return 'kagi-division'
-  
+
   // Fallback to a URL-friendly slug
   return label.toLowerCase().replace(/ /g, '-').replace(/[^\w-]/g, '')
 }

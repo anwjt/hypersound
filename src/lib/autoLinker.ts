@@ -55,8 +55,7 @@ export function autoLinkContent(html: string, linksMap: Record<string, string>):
       replacedText = token.replace(keywordsRegex, (matchedStr) => {
         const url = normalizedMap[matchedStr.toLowerCase()];
         if (url) {
-          const separator = url.includes('?') ? '&' : '?';
-          return `<a href="${url}${separator}ref=auto_link" class="seo-auto-link font-semibold text-primary hover:underline" style="text-decoration-color: var(--primary);">${matchedStr}</a>`;
+          return `<a href="${url}" class="seo-auto-link font-semibold text-primary hover:underline" style="text-decoration-color: var(--primary);">${matchedStr}</a>`;
         }
         return matchedStr;
       });

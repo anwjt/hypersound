@@ -5,7 +5,7 @@
   min-height: 100vh;
   background: #020a06;
   color: #00FF88;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   overflow: hidden;
 }
 
@@ -74,7 +74,7 @@
   background: transparent;
   border: 1px solid rgba(0, 255, 136, 0.3);
   color: #00FF88;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;

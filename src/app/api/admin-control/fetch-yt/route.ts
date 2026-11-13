@@ -44,8 +44,8 @@ export async function POST(req: Request) {
 
     if (data.albums && data.albums.results) {
       const enrichedAlbums = await Promise.all(
-        data.albums.results.slice(0, 12).map(async (album: any) => {
-          if (!album.browseId) return album;
+        data.albums.results.map(async (album: any, idx: number) => {
+          if (idx >= 12 || !album.browseId) return album;
           try {
             const releaseInfo = await fetchYTMusicReleaseLive(album.browseId, 'album');
             const count = releaseInfo?.tracks?.length || 0;

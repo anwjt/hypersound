@@ -1,14 +1,11 @@
-# Cloudflare Turnstile Verification
+# Cloudflare Turnstile Verification (Removed in `v0.3.3`)
 
-Bot protection configuration protecting privileged authentication endpoints.
+Bot protection via `@marsidev/react-turnstile` and `/api/verify-turnstile` was completely removed in `v0.3.3` per user request after both `/submit` and `/demos` portals were archived.
 
-## Active Protected Flows
-- `/admin-control/login` (`src/app/admin-control/login/page.tsx`) — Requires interactive Turnstile widget completion prior to Firebase email/password login.
-- `/api/verify-turnstile` (`src/app/api/verify-turnstile/route.ts`) — Verifies tokens strictly against Cloudflare's `siteverify` endpoint using `TURNSTILE_SECRET_KEY` and extracts client IP from `cf-connecting-ip` / `x-forwarded-for`.
-
-## Security Hardening (`v0.2.0`)
-- Removed production dummy-token bypass and hardcoded test-secret fallback when `NODE_ENV !== 'development'`.
-- Removed archived demo submission Turnstile integration (`/submit` moved to `archives/submit-system-backup.zip`).
+## Previous History
+- **v0.2.0:** Hardened `/api/verify-turnstile` for production and archived `/submit` to `archives/submit-system-backup.zip`.
+- **v0.3.2:** Archived `/demos` to `archives/demos-submit-backup.zip` and enforced live env keys.
+- **v0.3.3:** Removed Turnstile UI, `/api/verify-turnstile`, and `@marsidev/react-turnstile` dependency; `/admin-control/login` now signs in directly via Firebase Authentication.
 
 ## Related Notes
 - [[index]]

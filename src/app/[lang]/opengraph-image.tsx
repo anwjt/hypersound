@@ -136,7 +136,7 @@ export default async function Image({ params }: { params: Promise<{ lang: string
           }}
         >
           <div style={{ display: 'flex', gap: '16px' }}>
-            {['ASAP LABEL', 'DRXAMCORE LAB', 'UN:SEEN', 'HypeSound CN', 'M3AN', 'KAGI'].map((badge) => (
+            {['ASAP MUSIC LABEL', 'DRXAMCORE LAB', 'UN:SEEN', 'HypeSound CN', 'M3AN', 'KAGI'].map((badge) => (
               <span
                 key={badge}
                 style={{

@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin-control', '/admin-control/', '/api/'],
+        disallow: ['/admin', '/admin/', '/admin-control', '/admin-control/', '/api/'],
       },
       {
         userAgent: ['facebookexternalhit', 'Twitterbot', 'LinkedInBot', 'WhatsApp', 'Slackbot', 'TelegramBot', 'Discordbot'],
@@ -39,8 +39,6 @@ export default function robots(): MetadataRoute.Robots {
     ],
     sitemap: [
       'https://hypersound.space/sitemap.xml',
-      'https://hypersound.space/llms.txt',
-      'https://hypersound.space/llms-full.txt',
       'https://hypersound.space/feed.xml'
     ],
   }

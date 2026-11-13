@@ -1,10 +1,8 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, Disc3 } from 'lucide-react'
-import { LABEL_ROSTER } from '@/lib/artists'
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
-import { getCachedLabel } from '@/lib/fetchers'
+import { ChevronLeft } from 'lucide-react'
+import { LABEL_ROSTER, getLabelSlug } from '@/lib/artists'
+import { getCachedLabel, getCachedAllArtists, getCachedArtistOrder } from '@/lib/fetchers'
 import ArtistCard from '@/components/ArtistCard/ArtistCard'
 import { Monsieur_La_Doulaise } from 'next/font/google'
 import styles from './label.module.css'
@@ -12,7 +10,15 @@ import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
-import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, isPublicImageUrl } from '@/lib/seo'
+import {
+  SITE_URL,
+  SITE_NAME,
+  OG_LOCALE_MAP,
+  buildLanguageAlternates,
+  getLocalizedNavSeo,
+  isPublicImageUrl,
+  safeJsonLdStringify,
+} from '@/lib/seo'
 
 const mrDoulaise = Monsieur_La_Doulaise({ weight: '400', subsets: ['latin'] })
 
@@ -20,7 +26,7 @@ export const revalidate = 300 // ISR: Cache label page for 5 minutes
 
 const LABEL_MAP: Record<string, { name: string; mood: string; color: string; desc: string }> = {
   'asap-label': {
-    name: 'ASAP LABEL',
+    name: 'ASAP MUSIC LABEL',
     mood: 'neon',
     color: '#FF4D9E',
     desc: 'The frontier of hyper-pop, modern K-Pop, and vibrant future sounds.'
@@ -44,13 +50,13 @@ const LABEL_MAP: Record<string, { name: string; mood: string; color: string; des
     desc: 'Bridging traditional compositions with grand cinematic OST productions.'
   },
   'm3an-division': {
-    name: 'M3AN division · ASAP LABEL',
+    name: 'M3AN division · ASAP MUSIC LABEL',
     mood: 'elegant',
     color: '#C8A84B',
     desc: 'Elegant modern pop blending traditional strings with contemporary production.'
   },
   'kagi-division': {
-    name: 'Kagi Division · ASAP LABEL',
+    name: 'Kagi Division · ASAP MUSIC LABEL',
     mood: 'cyber',
     color: '#00FF6E',
     desc: 'Electronic perfection bridging human emotion and machine precision.'
@@ -126,8 +132,8 @@ export default async function LabelPage({ params }: PageProps) {
     notFound()
   }
 
-  // Find roster artists for this label
-  let rosterArtistsForLabel = LABEL_ROSTER.filter(a => a.label === labelData.name || a.label.includes(labelData.name.split(' ')[0])).map(a => ({
+  // Find roster artists for this exact label division
+  let rosterArtistsForLabel = LABEL_ROSTER.filter((a) => getLabelSlug(a.label) === slug).map((a) => ({
     slug: a.slug,
     name: a.name,
     label: a.label,
@@ -137,36 +143,29 @@ export default async function LabelPage({ params }: PageProps) {
   }))
 
   try {
-    const querySnapshot = await getDocs(collection(db, 'artists'))
-    const dbArtists: any[] = []
-    querySnapshot.forEach((doc) => {
-      dbArtists.push({ slug: doc.id, ...doc.data() })
-    })
+    const [dbArtists, customOrder] = await Promise.all([
+      getCachedAllArtists(),
+      getCachedArtistOrder(),
+    ])
     
-    // Merge DB artists with ROSTER if found
-    const mergedArtists = rosterArtistsForLabel.map(rosterArtist => {
-      const dbMatch = dbArtists.find(dbA => dbA.slug === rosterArtist.slug)
-      return dbMatch || rosterArtist
-    })
+    // Merge DB artists with ROSTER if found (and respect moved label divisions)
+    const mergedArtists: any[] = [];
+    rosterArtistsForLabel.forEach((rosterArtist) => {
+      const dbMatch = dbArtists.find((dbA: any) => dbA.slug === rosterArtist.slug)
+      const resolved = dbMatch || rosterArtist;
+      if (getLabelSlug(resolved.label || '') === slug) {
+        mergedArtists.push(resolved);
+      }
+    });
 
-    // Append new artists that are in DB but not in ROSTER (if they belong to this label)
-    dbArtists.forEach(dbA => {
+    // Append artists in DB belonging to this label division
+    dbArtists.forEach((dbA: any) => {
       if (!mergedArtists.find(a => a.slug === dbA.slug)) {
-        if (dbA.label === labelData.name || (dbA.label && dbA.label.includes(labelData.name.split(' ')[0]))) {
+        if (dbA.label && getLabelSlug(dbA.label) === slug) {
           mergedArtists.push(dbA)
         }
       }
     })
-
-    // Fetch custom order
-    let orderDoc = null
-    try {
-      const docRef = doc(db, 'app_settings', 'artist_order')
-      orderDoc = await getDoc(docRef)
-    } catch (e) {
-      console.error('Failed to fetch artist_order:', e)
-    }
-    const customOrder = orderDoc?.exists() ? orderDoc.data().order || [] : []
 
     if (customOrder.length > 0) {
       mergedArtists.sort((a, b) => {
@@ -246,7 +245,9 @@ export default async function LabelPage({ params }: PageProps) {
     ],
   }
 
-  // GAP 6: BreadcrumbList JSON-LD
+  const navSeo = getLocalizedNavSeo(lang);
+
+  // BreadcrumbList JSON-LD
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -254,20 +255,20 @@ export default async function LabelPage({ params }: PageProps) {
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Home',
-        item: `https://hypersound.space/${lang}`
+        name: navSeo.home,
+        item: `${SITE_URL}/${lang}`
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Divisions',
-        item: `https://hypersound.space/${lang}#labels`
+        item: `${SITE_URL}/${lang}#labels`
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: labelData.name,
-        item: `https://hypersound.space/${lang}/labels/${slug}`
+        item: `${SITE_URL}/${lang}/labels/${slug}`
       }
     ]
   }
@@ -276,11 +277,11 @@ export default async function LabelPage({ params }: PageProps) {
     <div className={styles.page} data-mood={labelData.mood} style={{ '--theme-color': labelData.color } as any}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(breadcrumbJsonLd) }}
       />
       <header className={styles.header}>
         <Link href={`/${lang}`} className={styles.backLink}>
@@ -348,7 +349,6 @@ export default async function LabelPage({ params }: PageProps) {
                 style={artist.style}
                 image={artist.image as string | null}
                 lang={lang}
-                refParam="label_roster"
               />
             ))}
           </div>

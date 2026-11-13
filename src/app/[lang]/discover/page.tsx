@@ -1,52 +1,63 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Disc3, ChevronLeft, ArrowRight, Hash } from 'lucide-react'
-import { collection, getDocs } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { Disc3, ChevronLeft } from 'lucide-react'
+import { getCachedDiscoveryQueue, getCachedPublishedArticles } from '@/lib/fetchers'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, getLocalizedDiscoverSeo } from '@/lib/seo'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import DiscoverInteractive from '@/components/DiscoverInteractive/DiscoverInteractive'
 import styles from './[slug]/discover.module.css'
 
 export const revalidate = 300
 
-export const metadata: Metadata = {
-  title: 'Discover Topics | HyperSound Space',
-  description: 'Explore the latest trending music topics, genres, and moods on HyperSound Space.',
-}
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const seo = getLocalizedDiscoverSeo(lang);
 
-function formatTopicName(slug: string) {
-  return slug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+  return {
+    title: seo.title,
+    description: seo.description,
+    alternates: buildLanguageAlternates('/discover', lang),
+    openGraph: {
+      title: `${seo.title} | ${SITE_NAME}`,
+      description: seo.description,
+      url: `${SITE_URL}/${lang}/discover`,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE_MAP[lang] || 'en_US',
+      type: 'website',
+    },
+  };
 }
 
 export default async function DiscoverIndexPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
+  const seo = getLocalizedDiscoverSeo(lang);
   let topics: { slug: string, lastModified: string, isCustomArticle?: boolean, translations?: any, title?: string }[] = []
   
   try {
-    const qSnap = await getDocs(collection(db, 'discovery_sitemap_queue'))
-    const queueTopics = qSnap.docs.map(doc => {
-      const data = doc.data()
-      return {
-        slug: doc.id,
-        lastModified: data.lastModified || new Date().toISOString(),
-        isCustomArticle: false
-      }
-    })
+    const [queueList, publishedArticles] = await Promise.all([
+      getCachedDiscoveryQueue(),
+      getCachedPublishedArticles(),
+    ])
+
+    const queueTopics = queueList.map(item => ({
+      slug: item.slug,
+      lastModified: item.lastModified || new Date().toISOString(),
+      isCustomArticle: false
+    }))
     
-    // Also fetch custom articles from CMS
-    const articleSnap = await getDocs(collection(db, 'discovery_articles'))
-    const articleTopics = articleSnap.docs.filter(doc => doc.data().status === 'Published').map(doc => {
-      const data = doc.data()
-      return {
-        slug: doc.id,
-        lastModified: data.updatedAt || new Date().toISOString(),
-        isCustomArticle: true,
-        translations: data.translations,
-        title: data.title,
-        description: data.description,
-        category: data.category
-      }
-    })
+    const articleTopics = publishedArticles.map((data: any) => ({
+      slug: data.id,
+      lastModified: data.updatedAt || new Date().toISOString(),
+      isCustomArticle: true,
+      translations: data.translations,
+      title: data.title,
+      description: data.description,
+      category: data.category
+    }))
     
     // Merge and deduplicate (prefer custom article over queue topic if slug matches)
     const topicMap = new Map()
@@ -83,10 +94,10 @@ export default async function DiscoverIndexPage({ params }: { params: Promise<{ 
             <span className={styles.tag}>DISCOVER DIRECTORY</span>
           </div>
           <h1 className={styles.title}>
-            Explore Music Topics
+            {seo.heading}
           </h1>
           <p className={styles.description}>
-            Browse our curated collection of trending genres, moods, and artist scenes currently shaping the sound of HyperSound Space.
+            {seo.description}
           </p>
         </div>
 

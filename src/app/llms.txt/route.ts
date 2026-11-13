@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
+import { getCachedAllArtists, getCachedAllLabels } from '@/lib/fetchers';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,26 +10,24 @@ export async function GET() {
   markdown += `Hypersound Music is an independent music organization and record label collective housing vocalists, producers, and composers across six specialized divisions.\n\n`;
 
   try {
-    const labelsSnap = await getDocs(collection(db, 'labels'));
+    const labelsList = await getCachedAllLabels();
     markdown += `## Our Record Labels & Divisions\n\n`;
-    if (!labelsSnap.empty) {
-      labelsSnap.docs.forEach((docSnap) => {
-        const data = docSnap.data();
+    if (labelsList.length > 0) {
+      labelsList.forEach((data: any) => {
         markdown += `### ${data.name}\n`;
         if (data.description) markdown += `${String(data.description).replace(/<[^>]*>?/gm, '')}\n`;
-        markdown += `- **Division URL:** https://hypersound.space/en/labels/${docSnap.id}\n\n`;
+        markdown += `- **Division URL:** https://hypersound.space/en/labels/${data.slug}\n\n`;
       });
     } else {
-      markdown += `- [ASAP LABEL](https://hypersound.space/en/labels/asap-label)\n`;
+      markdown += `- [ASAP MUSIC LABEL](https://hypersound.space/en/labels/asap-label)\n`;
       markdown += `- [DRXAMCORE LAB](https://hypersound.space/en/labels/drxamcore-lab)\n`;
-      markdown += `- [M3AN division](https://hypersound.space/en/labels/m3an-division)\n`;
+      markdown += `- [M3AN division · ASAP MUSIC LABEL](https://hypersound.space/en/labels/m3an-division)\n`;
       markdown += `- [UN:SEEN RECORDS](https://hypersound.space/en/labels/unseen-records)\n`;
-      markdown += `- [Kagi Division](https://hypersound.space/en/labels/kagi-division)\n`;
+      markdown += `- [Kagi Division · ASAP MUSIC LABEL](https://hypersound.space/en/labels/kagi-division)\n`;
       markdown += `- [HypeSound CN Labels](https://hypersound.space/en/labels/hypersound-cn-labels)\n\n`;
     }
 
-    const dbArtistsSnap = await getDocs(collection(db, 'artists'));
-    const dbArtists = dbArtistsSnap.docs.map((d) => ({ slug: d.id, ...d.data() }));
+    const dbArtists = await getCachedAllArtists();
 
     const allArtists = [...LABEL_ROSTER];
     dbArtists.forEach((dba: any) => {

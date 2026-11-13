@@ -11,33 +11,74 @@ interface SearchItem {
   id: string;
   title: string;
   subtitle: string;
-  type: 'artist' | 'label' | 'action';
+  type: 'artist' | 'label' | 'article' | 'action';
   url: string;
   image?: string;
   tags?: string[];
 }
 
 const STATIC_LABELS: SearchItem[] = [
-  { id: 'asap', title: 'ASAP LABEL', subtitle: 'K-Pop · Hyper-Pop · Vocal Textures', type: 'label', url: '/labels/asap-label' },
+  { id: 'asap', title: 'ASAP MUSIC LABEL', subtitle: 'K-Pop · Hyper-Pop · Vocal Textures', type: 'label', url: '/labels/asap-label' },
   { id: 'drxamcore', title: 'DRXAMCORE LAB', subtitle: 'Underground Phonk · Drift · Jersey Club', type: 'label', url: '/labels/drxamcore-lab' },
   { id: 'unseen', title: 'UN:SEEN RECORDS', subtitle: 'Anonymous · Experimental Electronic', type: 'label', url: '/labels/unseen-records' },
   { id: 'cn', title: 'HypeSound CN Labels', subtitle: 'Eastern Acoustics · Cinematic Strings', type: 'label', url: '/labels/hypersound-cn-labels' },
-  { id: 'm3an', title: 'M3AN Division', subtitle: 'Contemporary Thai Pop · Melodic Strings', type: 'label', url: '/labels/m3an-division' },
-  { id: 'kagi', title: 'Kagi Division', subtitle: 'Futuristic Electronica · Cybernetic Sound', type: 'label', url: '/labels/kagi-division' },
+  { id: 'm3an', title: 'M3AN Division · ASAP MUSIC LABEL', subtitle: 'Contemporary Thai Pop · Melodic Strings', type: 'label', url: '/labels/m3an-division' },
+  { id: 'kagi', title: 'Kagi Division · ASAP MUSIC LABEL', subtitle: 'Futuristic Electronica · Cybernetic Sound', type: 'label', url: '/labels/kagi-division' },
   { id: 'artists-roster', title: 'All Artists Roster', subtitle: 'Browse the complete Hypersound Music artist directory', type: 'action', url: '/artists' },
   { id: 'discover', title: 'Discover Music Hub', subtitle: 'Explore genres, editorial stories, and scenes', type: 'action', url: '/discover' },
+  { id: 'sync', title: 'Sync & Licensing Catalog', subtitle: 'Broadcast, film, and game master licensing', type: 'action', url: '/sync' },
 ];
 
 export default function SearchModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [remoteResults, setRemoteResults] = useState<SearchItem[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const params = useParams();
   const lang = (params?.lang as string) || 'en';
 
-  // Build searchable items
+  // Fetch live catalog results from /api/search when typing
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!isOpen || trimmed.length < 2) {
+      setRemoteResults([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.results)) {
+          setRemoteResults(
+            data.results.map((r: any, idx: number) => ({
+              id: `remote-${r.type}-${r.url}-${idx}`,
+              title: r.title,
+              subtitle: r.subtitle || '',
+              type: r.type || 'action',
+              url: r.url,
+              image: r.image || undefined,
+            }))
+          );
+        }
+      } catch {
+        // Ignore aborted search requests
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, isOpen]);
+
+  // Build searchable static items
   const allItems: SearchItem[] = [
     ...LABEL_ROSTER.map(a => ({
       id: a.slug,
@@ -51,8 +92,8 @@ export default function SearchModal() {
     ...STATIC_LABELS
   ];
 
-  // Filter items
-  const filtered = query.trim() === ''
+  // Merge static matches with remote API matches (deduped by URL)
+  const localFiltered = query.trim() === ''
     ? allItems.slice(0, 7)
     : allItems.filter(item => {
         const q = query.toLowerCase().trim();
@@ -61,6 +102,14 @@ export default function SearchModal() {
         const inTags = item.tags?.some(t => t.toLowerCase().includes(q));
         return inTitle || inSubtitle || inTags;
       });
+
+  const mergedByUrl = new Map<string, SearchItem>();
+  [...localFiltered, ...remoteResults].forEach((item) => {
+    if (!mergedByUrl.has(item.url)) {
+      mergedByUrl.set(item.url, item);
+    }
+  });
+  const filtered = Array.from(mergedByUrl.values()).slice(0, 14);
 
   // Keyboard shortcut listener (Cmd+K / Ctrl+K / slash)
   useEffect(() => {

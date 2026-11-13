@@ -24,28 +24,41 @@ export default function ShareButtons({ title }: { title: string }) {
     setUrl(window.location.href);
   }, []);
 
+  const getSafeUrl = () => {
+    const raw = url || (typeof window !== 'undefined' ? window.location.href : '');
+    if (!raw) return null;
+    try {
+      return new URL(raw);
+    } catch {
+      return null;
+    }
+  };
+
   const handleCopy = () => {
-    const shareUrl = new URL(url);
+    const shareUrl = getSafeUrl();
+    if (!shareUrl) return;
     shareUrl.searchParams.set('utm_source', 'clipboard');
     shareUrl.searchParams.set('utm_medium', 'social_share');
-    navigator.clipboard.writeText(shareUrl.toString());
+    navigator.clipboard?.writeText(shareUrl.toString());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleTwitter = () => {
-    const shareUrl = new URL(url);
+    const shareUrl = getSafeUrl();
+    if (!shareUrl) return;
     shareUrl.searchParams.set('utm_source', 'twitter');
     shareUrl.searchParams.set('utm_medium', 'social_share');
     const text = encodeURIComponent(`Check out this article: ${title} on HyperSound Space\n${shareUrl.toString()}`);
-    window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+    window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleFacebook = () => {
-    const shareUrl = new URL(url);
+    const shareUrl = getSafeUrl();
+    if (!shareUrl) return;
     shareUrl.searchParams.set('utm_source', 'facebook');
     shareUrl.searchParams.set('utm_medium', 'social_share');
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl.toString())}`, '_blank');
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl.toString())}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

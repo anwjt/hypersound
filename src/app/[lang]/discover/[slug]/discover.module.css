@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.8rem;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -154,14 +154,14 @@
 }
 
 .tag {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   letter-spacing: 0.2em;
   color: var(--text-subtle);
 }
 
 .badge {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.7rem;
   letter-spacing: 0.1em;
   background: rgba(255, 255, 255, 0.1);
@@ -172,7 +172,7 @@
 }
 
 .title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: clamp(2.5rem, 6vw, 4.5rem);
   font-weight: 800;
   line-height: 1.1;
@@ -275,7 +275,7 @@
 }
 
 .trackTitle {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--text);
@@ -296,7 +296,7 @@
 }
 
 .trackType {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;

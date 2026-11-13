@@ -3,7 +3,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 2rem;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   margin-top: 2rem;
 }
 
@@ -34,7 +34,7 @@
 }
 
 .inputGroup label {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -48,7 +48,7 @@
   color: var(--text);
   padding: 0.8rem 1rem;
   border-radius: 6px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 1rem;
   outline: none;
   transition: border-color 0.2s;
@@ -89,7 +89,7 @@
   border: 1px solid var(--border);
   padding: 0.8rem 1.5rem;
   border-radius: 6px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -106,7 +106,7 @@
   border: none;
   padding: 0.8rem 2rem;
   border-radius: 6px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -141,7 +141,7 @@
 }
 
 .platformsHeader label {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -155,7 +155,7 @@
   border: 1px dashed var(--border);
   padding: 0.4rem 0.8rem;
   border-radius: 4px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   cursor: pointer;
   transition: all 0.2s;
@@ -191,7 +191,7 @@
   color: var(--text);
   padding: 0.6rem 0.8rem;
   border-radius: 4px;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 0.9rem;
   outline: none;
 }
@@ -203,7 +203,7 @@
   color: var(--text);
   padding: 0.6rem 0.8rem;
   border-radius: 4px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.85rem;
   outline: none;
 }

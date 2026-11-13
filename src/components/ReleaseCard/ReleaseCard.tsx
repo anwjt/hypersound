@@ -3,7 +3,9 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
-import { Play, Disc3, X, ExternalLink } from 'lucide-react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { Play, Disc3, X, ExternalLink, Share2 } from 'lucide-react'
 import { useDarkestColor } from './useDarkestColor'
 import styles from './ReleaseCard.module.css'
 
@@ -19,6 +21,9 @@ export interface ReleaseItem {
   browseId?: string | null
   description?: string | null
   url?: string | null
+  releaseSlug?: string
+  isrcCode?: string | null
+  duration?: string | null
 }
 
 function formatReleaseYear(releaseDate?: Date | string | null): number | null {
@@ -34,6 +39,8 @@ export default function ReleaseCard({
   release: ReleaseItem
   useImageColorForTitle?: boolean
 }) {
+  const params = useParams()
+  const lang = (params?.lang as string) || 'en'
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [desc, setDesc] = useState<string | null>(release.description || null)
@@ -136,7 +143,13 @@ export default function ReleaseCard({
           <div className={styles.modalDetails}>
             <p className={styles.modalType}>{displayCategory}</p>
             <h2 className={styles.modalTitle}>{release.title}</h2>
-            {releaseYear && <p className={styles.modalYear}>Released: {releaseYear}</p>}
+            {(releaseYear || release.isrcCode || release.duration) && (
+              <p className={styles.modalYear}>
+                {releaseYear ? `Released: ${releaseYear}` : ''}
+                {release.isrcCode ? `${releaseYear ? ' · ' : ''}ISRC: ${release.isrcCode}` : ''}
+                {release.duration ? ` · ${release.duration}` : ''}
+              </p>
+            )}
             <div className={styles.modalDesc}>
               {isLoadingDesc ? (
                 <div style={{ opacity: 0.5, fontStyle: 'italic' }}>Loading details...</div>
@@ -158,13 +171,35 @@ export default function ReleaseCard({
                 desc
               )}
             </div>
-            {href !== '#' && (
-              <a href={href} target="_blank" rel="noopener noreferrer" className={styles.modalPlayButton}>
-                <Play fill="currentColor" size={18} />
-                <span>Listen / Play</span>
-                <ExternalLink size={14} />
-              </a>
-            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+              {href !== '#' && (
+                <a href={href} target="_blank" rel="noopener noreferrer" className={styles.modalPlayButton}>
+                  <Play fill="currentColor" size={18} />
+                  <span>Listen / Play</span>
+                  <ExternalLink size={14} />
+                </a>
+              )}
+              {release.releaseSlug && (
+                <Link
+                  href={`/${lang}/releases/${release.releaseSlug}`}
+                  onClick={() => setIsOpen(false)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '0.75rem 1.25rem',
+                    borderRadius: '999px',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    color: 'inherit',
+                  }}
+                >
+                  <Share2 size={14} />
+                  <span>Smart Link Page</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>

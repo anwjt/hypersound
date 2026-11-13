@@ -31,10 +31,14 @@ export default function DiscoverInteractive({
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      const slug = searchQuery.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      router.push(`/${lang}/discover/${slug}`);
-    }
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    const asciiSlug = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const targetSlug = asciiSlug || encodeURIComponent(trimmed);
+    router.push(`/${lang}/discover/${targetSlug}`);
   };
 
   const getDisplayTitle = (topic: any) => {

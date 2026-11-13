@@ -181,8 +181,9 @@ export async function verifyAdminRequest(
 }
 
 export function isSameOriginRequest(req: Request): boolean {
-  const host = req.headers.get('host');
-  if (!host) return false;
+  const rawHost = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  if (!rawHost) return false;
+  const host = rawHost.split(',')[0].trim();
 
   const origin = req.headers.get('origin');
   const referer = req.headers.get('referer');

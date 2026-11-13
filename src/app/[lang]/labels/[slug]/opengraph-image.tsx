@@ -6,7 +6,7 @@ export const contentType = 'image/png';
 
 const LABEL_MAP: Record<string, { name: string; color: string; desc: string; division: string }> = {
   'asap-label': {
-    name: 'ASAP LABEL',
+    name: 'ASAP MUSIC LABEL',
     color: '#FF4D9E',
     desc: 'The frontier of hyper-pop, modern K-Pop, and vibrant future sounds.',
     division: 'DIV-01',

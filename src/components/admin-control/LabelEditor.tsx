@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Loader2, Trash2, AlertTriangle } from 'lucide-react';
 import { collection, query, where, getDocs, writeBatch } from 'firebase/firestore';
+import { adminFetch } from '@/lib/admin-client';
 
 interface LabelData {
   slug: string;
@@ -93,6 +94,14 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
         updatedAt: new Date().toISOString()
       };
       await setDoc(doc(db, 'labels', formData.slug), payload, { merge: true });
+      await adminFetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tags: ['labels'],
+          paths: ['/en', '/th', '/zh', '/ko', `/en/labels/${formData.slug}`],
+        }),
+      }).catch(console.error);
       onSaved();
     } catch (err: any) {
       setError(err.message || 'Failed to save label data.');
@@ -149,7 +158,7 @@ export default function LabelEditor({ label, onSaved, onCancel }: { label: Label
           </div>
           <div className="space-y-2">
             <Label>Label Name</Label>
-            <Input name="name" value={formData.name} onChange={handleChange} required placeholder="e.g. ASAP LABEL" />
+            <Input name="name" value={formData.name} onChange={handleChange} required placeholder="e.g. ASAP MUSIC LABEL" />
           </div>
         </div>
 

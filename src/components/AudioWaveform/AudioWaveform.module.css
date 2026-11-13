@@ -48,7 +48,7 @@
 }
 
 .liveText {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -58,7 +58,7 @@
 .metaFreq {
   display: flex;
   gap: 12px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.1em;
   color: var(--text-muted, #555555);

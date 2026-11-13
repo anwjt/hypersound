@@ -1,29 +1,36 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Users, Disc3, Music, Activity, BarChart2 } from 'lucide-react';
+import { Users, Disc3, Music, Activity, BarChart2, Plus, ArrowUpDown, Search, ArrowUpRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { collection, getDocs, query, orderBy, limit, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import AnalyticsChart from './AnalyticsChart';
 
 interface OverviewProps {
   artists: any[];
   labels: any[];
+  onSelectArtist?: (artist: any) => void;
+  onCreateArtist?: () => void;
+  onReorderArtists?: () => void;
+  onOpenKeywords?: () => void;
 }
 
-export default function Overview({ artists, labels }: OverviewProps) {
+export default function Overview({
+  artists,
+  labels,
+  onSelectArtist,
+  onCreateArtist,
+  onReorderArtists,
+  onOpenKeywords,
+}: OverviewProps) {
   // Sort artists by updatedAt (descending)
   const recentArtists = [...artists]
     .filter(a => a.updatedAt)
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
     .slice(0, 5);
-
-  const totalReleases = artists.reduce((acc, artist) => {
-    return acc + (artist.manualReleases?.length || 0);
-  }, 0);
 
   const [pageViews, setPageViews] = useState<any[]>([]);
   const [chartData, setChartData] = useState<{ date: string; views: number }[]>([]);
@@ -79,19 +86,53 @@ export default function Overview({ artists, labels }: OverviewProps) {
     fetchAnalytics();
   }, []);
 
-  // Count visitor types
-  const humanViews = pageViews.filter(v => v.visitorType === 'human' || (!v.visitorType && !v.clientName?.includes('Bot')));
-  const aiBotViews = pageViews.filter(v => v.visitorType === 'ai_crawler' || v.clientName?.includes('OpenAI') || v.clientName?.includes('Claude') || v.clientName?.includes('Perplexity'));
-  const searchBotViews = pageViews.filter(v => v.visitorType === 'search_crawler' || v.clientName?.includes('Google') || v.clientName?.includes('Bing'));
+  // Count visitor types mutually exclusively
+  const aiBotViews = pageViews.filter(
+    (v) =>
+      v.visitorType === 'ai_crawler' ||
+      v.clientName?.includes('OpenAI') ||
+      v.clientName?.includes('Claude') ||
+      v.clientName?.includes('Perplexity')
+  );
+  const searchBotViews = pageViews.filter(
+    (v) =>
+      v.visitorType === 'search_crawler' ||
+      (!aiBotViews.includes(v) && (v.clientName?.includes('Google') || v.clientName?.includes('Bing')))
+  );
+  const humanViews = pageViews.filter(
+    (v) => !aiBotViews.includes(v) && !searchBotViews.includes(v)
+  );
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Studio Intelligence Overview</h2>
-        <p className="text-muted-foreground mt-2">Welcome to Hypersound Admin Control. Telemetry & Analytics Dashboard.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">Studio Intelligence Overview</h2>
+          <p className="text-sm text-slate-500 mt-1">Manage your label roster, traffic analytics, and SEO operations from one console.</p>
+        </div>
+
+        {(onCreateArtist || onReorderArtists || onOpenKeywords) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onCreateArtist && (
+              <Button size="sm" onClick={onCreateArtist} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm">
+                <Plus className="w-4 h-4 mr-1.5" /> Add Artist
+              </Button>
+            )}
+            {onReorderArtists && (
+              <Button variant="outline" size="sm" onClick={onReorderArtists} className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl">
+                <ArrowUpDown className="w-3.5 h-3.5 mr-1.5" /> Reorder Roster
+              </Button>
+            )}
+            {onOpenKeywords && (
+              <Button variant="outline" size="sm" onClick={onOpenKeywords} className="border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl">
+                <Search className="w-3.5 h-3.5 mr-1.5" /> SEO Queue
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Artists</CardTitle>
@@ -163,57 +204,67 @@ export default function Overview({ artists, labels }: OverviewProps) {
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-1">
+        <Card className="bg-white border-slate-200 shadow-sm rounded-2xl md:col-span-1">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-4 w-4" /> Top Pages
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Activity className="h-4 w-4 text-indigo-600" /> Top Pages
             </CardTitle>
           </CardHeader>
           <CardContent>
             {loadingAnalytics ? (
-              <div className="text-sm text-muted-foreground animate-pulse">Loading top pages...</div>
+              <div className="text-sm text-slate-400 animate-pulse">Loading top pages...</div>
             ) : topPages.length > 0 ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {topPages.map((page, i) => (
-                  <div key={i} className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0">
-                    <p className="text-sm font-medium leading-none truncate max-w-[200px]" title={page.path}>{page.path}</p>
+                  <div key={i} className="flex items-center justify-between border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+                    <p className="text-sm font-medium text-slate-700 leading-none truncate max-w-[200px]" title={page.path}>{page.path}</p>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold text-muted-foreground">{page.count} views</span>
-                      <Button variant="outline" size="sm" onClick={() => setSelectedPageDetails(page)} className="h-7 text-xs px-2">Explain</Button>
+                      <span className="text-xs font-semibold text-slate-500 font-mono">{page.count} views</span>
+                      <Button variant="outline" size="sm" onClick={() => setSelectedPageDetails(page)} className="h-7 text-xs px-2.5 rounded-lg border-slate-200">Inspect</Button>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-4">No traffic recorded yet.</p>
+              <p className="text-sm text-slate-400 text-center py-6">No traffic recorded yet.</p>
             )}
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      <Card className="bg-white border-slate-200 shadow-sm rounded-2xl">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Activity className="h-4 w-4" /> Recent Activities
+          <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Music className="h-4 w-4 text-indigo-600" /> Recent Roster Updates
           </CardTitle>
         </CardHeader>
         <CardContent>
           {recentArtists.length > 0 ? (
-            <div className="space-y-4">
+            <div className="divide-y divide-slate-100">
               {recentArtists.map(artist => (
-                <div key={artist.slug} className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0">
+                <button
+                  key={artist.slug}
+                  type="button"
+                  onClick={() => onSelectArtist?.(artist)}
+                  className="w-full flex items-center justify-between py-3 px-2 -mx-2 rounded-xl hover:bg-slate-50 transition-colors text-left group"
+                >
                   <div>
-                    <p className="text-sm font-medium leading-none">{artist.name}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Updated in {artist.label}</p>
+                    <p className="text-sm font-semibold text-slate-900 leading-none group-hover:text-indigo-600 transition-colors">{artist.name}</p>
+                    <p className="text-xs text-slate-500 mt-1">{artist.label}</p>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {new Date(artist.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-400">
+                      {new Date(artist.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    {onSelectArtist && (
+                      <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 transition-colors" />
+                    )}
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">No recent activity found. Save an artist to see updates here.</p>
+            <p className="text-sm text-slate-400 text-center py-4">No recent activity found. Save an artist to see updates here.</p>
           )}
         </CardContent>
       </Card>
@@ -245,19 +296,22 @@ export default function Overview({ artists, labels }: OverviewProps) {
                     </td>
                     <td className="px-4 py-2 whitespace-nowrap">
                       {v.visitorType === 'ai_crawler' ? (
-                        <span className="px-2 py-0.5 rounded text-xs bg-purple-500/20 text-purple-300 font-mono">🤖 AI Bot</span>
+                        <span className="px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-700 font-mono">AI Bot</span>
                       ) : v.visitorType === 'search_crawler' ? (
-                        <span className="px-2 py-0.5 rounded text-xs bg-blue-500/20 text-blue-300 font-mono">🔍 Search</span>
+                        <span className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 font-mono">Search</span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-xs bg-emerald-500/20 text-emerald-300 font-mono">👤 Human</span>
+                        <span className="px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700 font-mono">Human</span>
                       )}
                     </td>
                     <td className="px-4 py-2 truncate max-w-[200px]" title={v.clientName || v.userAgent}>
-                      {v.clientName || (v.geoData?.mobile ? '📱 Mobile Browser' : '💻 Desktop Browser')}
+                      {v.clientName || (v.deviceType === 'mobile' ? 'Mobile Browser' : 'Desktop Browser')}
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{v.ip || 'Unknown'}</td>
+                    <td className="px-4 py-2 font-mono text-xs text-slate-500">{v.ip || 'Unknown'}</td>
                     <td className="px-4 py-2">
-                      {v.geoData?.city ? `${v.geoData.city}, ` : ''}{v.geoData?.country || v.geoData?.countryName || 'Unknown'}
+                      {v.geoData?.cityName || v.geoData?.city
+                        ? `${v.geoData.cityName || v.geoData.city}, `
+                        : ''}
+                      {v.geoData?.countryName || v.geoData?.country || v.geoData?.countryCode || 'Unknown'}
                     </td>
                   </tr>
                 ))}

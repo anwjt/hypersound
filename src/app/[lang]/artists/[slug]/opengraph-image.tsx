@@ -1,7 +1,6 @@
 import { ImageResponse } from 'next/og';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
+import { getCachedArtist } from '@/lib/fetchers';
 
 export const alt = 'Hypersound Artist';
 export const size = { width: 1200, height: 630 };
@@ -22,10 +21,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   // Try DB
   try {
-    const docRef = doc(db, 'artists', slug);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      const data = docSnap.data();
+    const data = await getCachedArtist(slug);
+    if (data) {
       name = data.name || name;
       label = data.label || label;
     }
@@ -78,9 +75,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             fontWeight: 'bold', 
             letterSpacing: '-0.02em',
             textAlign: 'center',
-            background: 'linear-gradient(to bottom right, #ffffff, #aaaaaa)',
-            backgroundClip: 'text',
-            color: 'transparent',
+            color: '#FFFFFF',
             marginBottom: 40
           }}>
             {name}

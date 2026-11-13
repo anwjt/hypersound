@@ -4,7 +4,15 @@
   background: #F8F9FA;
   color: #1A1A1A;
   min-height: 100vh;
-  font-family: 'Inter', 'Space Grotesk', sans-serif;
+  font-family: var(--font-inter, 'Inter'), var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
+
+  --text: #1A1A1A;
+  --text-secondary: #495057;
+  --text-subtle: #6C757D;
+  --text-muted: #ADB5BD;
+  --surface: #FFFFFF;
+  --border: #DEE2E6;
+  --bg: #F8F9FA;
 }
 
 /* Nav */
@@ -28,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -40,7 +48,7 @@
 .backBtn:hover { color: #0055FF; }
 
 .navLabel {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -94,7 +102,7 @@
 }
 
 .heroEyebrow {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.4em;
   text-transform: uppercase;
@@ -132,7 +140,7 @@
 
 .labelTag {
   display: inline-block;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -145,7 +153,7 @@
 }
 
 .styleTag {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.55rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -185,7 +193,7 @@
 }
 
 .sectionHeader {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.6rem;
   letter-spacing: 0.4em;
   text-transform: uppercase;
@@ -201,7 +209,7 @@
 }
 
 .empty {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.7rem;
   color: #CED4DA;
   letter-spacing: 0.2em;

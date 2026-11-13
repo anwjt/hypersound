@@ -1,20 +1,23 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Globe } from 'lucide-react';
 import { useState } from 'react';
 import styles from './LanguageSwitcher.module.css';
 import { i18n } from '@/i18n';
+import { isSupportedLocale, writeLocaleCookie } from '@/lib/locale-detect';
 
 export default function LanguageSwitcher() {
   const pathname = usePathname();
+  const params = useParams();
   const [isOpen, setIsOpen] = useState(false);
+  const activeLocale = typeof params?.lang === 'string' && isSupportedLocale(params.lang) ? params.lang : i18n.defaultLocale;
 
   const getLocalizedHref = (newLocale: string) => {
-    if (!pathname) return '/';
+    if (!pathname) return `/${newLocale}`;
     const segments = pathname.split('/');
-    if (i18n.locales.includes(segments[1] as any)) {
+    if (isSupportedLocale(segments[1])) {
       segments[1] = newLocale;
       return segments.join('/');
     }
@@ -22,8 +25,7 @@ export default function LanguageSwitcher() {
   };
 
   const handleLangChange = (langCode: string) => {
-    // Set a cookie that expires in 1 year
-    document.cookie = `NEXT_LOCALE=${langCode}; path=/; max-age=31536000`;
+    writeLocaleCookie(langCode);
     setIsOpen(false);
   };
 
@@ -51,6 +53,8 @@ export default function LanguageSwitcher() {
               key={lang.code}
               href={getLocalizedHref(lang.code)}
               className={styles.option}
+              aria-current={activeLocale === lang.code ? 'true' : undefined}
+              style={activeLocale === lang.code ? { fontWeight: 700, opacity: 1, background: '#1c1c1c' } : undefined}
               onClick={() => handleLangChange(lang.code)}
             >
               {lang.label}

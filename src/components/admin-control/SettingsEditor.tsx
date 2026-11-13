@@ -99,7 +99,7 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
       setFormData({
         heroTitle: DEFAULT_TRANSLATIONS.en.heroTitle,
         heroSubtitle: DEFAULT_TRANSLATIONS.en.heroSubtitle,
-        marqueeItems: 'mochix, ASAP LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A',
+        marqueeItems: 'mochix, ASAP MUSIC LABEL, Nevermore., DRXAMCORE LAB, RezzoMcWizzart, M3AN, M3AN division, UN:SEEN, UN:SEEN RECORDS, Kagi, Robots & Humans, 叶轻荷 Yè Qīnghé, HypeSound CN Labels, H4N:N/A',
         translations: DEFAULT_TRANSLATIONS
       });
     } else if (type === 'general') {
@@ -109,7 +109,7 @@ export default function SettingsEditor({ type, onSaved }: SettingsEditorProps) {
         domain: 'hypersound.space',
         copyright: 'Hypersound Music · All rights reserved',
         footerLinks: [
-          { label: 'ASAP LABEL', url: '/labels/asap-label' },
+          { label: 'ASAP MUSIC LABEL', url: '/labels/asap-label' },
           { label: 'DRXAMCORE LAB', url: '/labels/drxamcore-lab' },
           { label: 'UN:SEEN RECORDS', url: '/labels/unseen-records' },
           { label: 'HypeSound CN Labels', url: '/labels/hypersound-cn-labels' },

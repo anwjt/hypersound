@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.8rem;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-weight: 600;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .heroEyebrow {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   letter-spacing: 0.2em;
   color: var(--theme-color);
@@ -68,7 +68,7 @@
 }
 
 .title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: clamp(3rem, 8vw, 6rem);
   font-weight: 800;
   line-height: 1;
@@ -110,7 +110,7 @@
 }
 
 .glitchTitle {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-outfit, 'Outfit'), sans-serif;
   font-size: clamp(3rem, 10vw, 8rem);
   font-weight: 900;
   line-height: 0.95;
@@ -188,7 +188,7 @@
 }
 
 .unseenRecords {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 1.2rem;
   letter-spacing: 0.8em;
   color: rgba(255, 255, 255, 0.5);
@@ -328,7 +328,7 @@
 }
 
 .cnTitleRoman {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-playfair-display, 'Playfair Display'), serif;
   font-size: clamp(1.2rem, 3vw, 2.5rem);
   font-weight: 300;
   font-style: italic;
@@ -361,13 +361,13 @@
 }
 
 .sectionTitle {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-space-grotesk, 'Space Grotesk'), sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
 }
 
 .sectionCount {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   color: var(--text-subtle);

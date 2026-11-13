@@ -8,7 +8,7 @@
 }
 
 .shareLabel {
-  font-family: 'Space Mono', monospace;
+  font-family: var(--font-space-mono, 'Space Mono'), monospace;
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   color: var(--text-subtle);

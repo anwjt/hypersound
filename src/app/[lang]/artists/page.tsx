@@ -8,7 +8,9 @@ import {
   LABEL_DIVISIONS,
   buildLanguageAlternates,
   getLocalizedRosterSeo,
+  getLocalizedNavSeo,
   isPublicImageUrl,
+  safeJsonLdStringify,
 } from '@/lib/seo';
 
 export const revalidate = 300;
@@ -48,6 +50,7 @@ export default async function ArtistsRosterPage({
 }) {
   const { lang } = await params;
   const seo = getLocalizedRosterSeo(lang);
+  const navSeo = getLocalizedNavSeo(lang);
   const artists = await getMergedOrderedRoster();
 
   const jsonLd = {
@@ -95,13 +98,13 @@ export default async function ArtistsRosterPage({
           {
             '@type': 'ListItem',
             position: 1,
-            name: 'Home',
+            name: navSeo.home,
             item: `${SITE_URL}/${lang}`,
           },
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Artists',
+            name: navSeo.artists,
             item: `${SITE_URL}/${lang}/artists`,
           },
         ],
@@ -113,7 +116,7 @@ export default async function ArtistsRosterPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <ArtistsRosterClient
         artists={artists}

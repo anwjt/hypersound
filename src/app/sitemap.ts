@@ -1,6 +1,5 @@
 import { MetadataRoute } from 'next';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getCachedAllArtists, getCachedAllLabels, getCachedPublishedArticles } from '@/lib/fetchers';
 import { LABEL_ROSTER } from '@/lib/artists';
 import { i18n } from '@/i18n';
 
@@ -48,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   });
 
-  // 2. Artists Roster Directory & Discover Hub (Priority 0.9 / 0.8)
+  // 2. Core Directory, B2B Sync, Discover & Legal Pages
   locales.forEach((loc) => {
     sitemapEntries.push({
       url: `${BASE_URL}/${loc}/artists`,
@@ -63,6 +62,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 0.8,
       alternates: buildAlternates('/discover'),
+    });
+    sitemapEntries.push({
+      url: `${BASE_URL}/${loc}/sync`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+      alternates: buildAlternates('/sync'),
     });
     sitemapEntries.push({
       url: `${BASE_URL}/${loc}/terms`,
@@ -80,21 +86,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   });
 
+  const [dbLabels, dbArtists, publishedArticles] = await Promise.all([
+    getCachedAllLabels().catch(() => []),
+    getCachedAllArtists().catch(() => []),
+    getCachedPublishedArticles().catch(() => []),
+  ]);
+
   // 3. Label Pages (Priority 0.9)
   const labelDates = new Map<string, Date>();
   STATIC_LABELS.forEach((slug) => labelDates.set(slug, now));
 
-  try {
-    const labelsSnap = await getDocs(collection(db, 'labels'));
-    labelsSnap.forEach((docSnap) => {
-      if (docSnap.id) {
-        const data = docSnap.data();
-        labelDates.set(docSnap.id, toValidDate(data.updatedAt, now));
-      }
-    });
-  } catch (err) {
-    console.warn('Sitemap: Failed to query labels from Firestore, using static list', err);
-  }
+  dbLabels.forEach((data: any) => {
+    const slug = data.slug;
+    if (slug) {
+      labelDates.set(slug, toValidDate(data.updatedAt, now));
+    }
+  });
 
   labelDates.forEach((modified, slug) => {
     locales.forEach((loc) => {
@@ -112,18 +119,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const artistDates = new Map<string, Date>();
   LABEL_ROSTER.forEach((a) => artistDates.set(a.slug, now));
 
-  try {
-    const artistsSnap = await getDocs(collection(db, 'artists'));
-    artistsSnap.forEach((docSnap) => {
-      const data = docSnap.data();
-      const slug = data.slug || docSnap.id;
-      if (slug) {
-        artistDates.set(slug, toValidDate(data.updatedAt, now));
-      }
-    });
-  } catch (err) {
-    console.warn('Sitemap: Failed to query artists from Firestore, using static roster', err);
-  }
+  dbArtists.forEach((data: any) => {
+    const slug = data.slug;
+    if (slug) {
+      artistDates.set(slug, toValidDate(data.updatedAt, now));
+    }
+  });
 
   artistDates.forEach((modified, slug) => {
     locales.forEach((loc) => {
@@ -137,28 +138,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   });
 
-  // 5. Discover Articles (Priority 0.7)
-  try {
-    const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
-    articlesSnap.forEach((docSnap) => {
-      const data = docSnap.data();
-      if (data.status === 'Published') {
-        const id = docSnap.id;
-        const modified = toValidDate(data.updatedAt || data.createdAt, now);
-        locales.forEach((loc) => {
-          sitemapEntries.push({
-            url: `${BASE_URL}/${loc}/discover/${id}`,
-            lastModified: modified,
-            changeFrequency: 'weekly',
-            priority: 0.7,
-            alternates: buildAlternates(`/discover/${id}`),
-          });
-        });
-      }
+  // 5. Published Discover Articles (Priority 0.7) — Only index real editorial content
+  publishedArticles.forEach((data: any) => {
+    const id = data.id || data.slug;
+    if (!id) return;
+    const modified = toValidDate(data.updatedAt || data.createdAt, now);
+    locales.forEach((loc) => {
+      sitemapEntries.push({
+        url: `${BASE_URL}/${loc}/discover/${id}`,
+        lastModified: modified,
+        changeFrequency: 'weekly',
+        priority: 0.7,
+        alternates: buildAlternates(`/discover/${id}`),
+      });
     });
-  } catch (err) {
-    console.warn('Sitemap: Failed to query articles from Firestore', err);
-  }
+  });
 
   return sitemapEntries;
 }

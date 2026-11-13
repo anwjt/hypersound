@@ -137,3 +137,63 @@ export const getCachedLabel = unstable_cache(
   ['label-data'],
   { revalidate: 300, tags: ['labels'] }
 );
+
+export const getCachedAllLabels = unstable_cache(
+  async () => {
+    try {
+      const snap = await getDocs(collection(db, 'labels'));
+      return snap.docs.map((d) => ({ slug: d.id, ...d.data() }));
+    } catch {
+      return [];
+    }
+  },
+  ['all-labels-data'],
+  { revalidate: 300, tags: ['labels'] }
+);
+
+export const getCachedPublishedArticles = unstable_cache(
+  async () => {
+    try {
+      const snap = await getDocs(collection(db, 'discovery_articles'));
+      return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as any))
+        .filter((a) => a.status === 'Published');
+    } catch {
+      return [];
+    }
+  },
+  ['published-articles-data'],
+  { revalidate: 300, tags: ['discover'] }
+);
+
+export const getCachedArticle = unstable_cache(
+  async (slug: string) => {
+    try {
+      const docSnap = await getDoc(doc(db, 'discovery_articles', slug));
+      if (!docSnap.exists()) return null;
+      const data = docSnap.data();
+      if (data.status !== 'Published') return null;
+      return { id: docSnap.id, ...data } as any;
+    } catch {
+      return null;
+    }
+  },
+  ['discover-article-data'],
+  { revalidate: 300, tags: ['discover'] }
+);
+
+export const getCachedDiscoveryQueue = unstable_cache(
+  async () => {
+    try {
+      const snap = await getDocs(collection(db, 'discovery_sitemap_queue'));
+      return snap.docs.map((d) => ({
+        slug: d.id,
+        lastModified: d.data().lastModified || new Date().toISOString(),
+      }));
+    } catch {
+      return [];
+    }
+  },
+  ['discovery-queue-data'],
+  { revalidate: 300, tags: ['discover'] }
+);

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getCachedPublishedArticles } from '@/lib/fetchers';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,11 +25,9 @@ export async function GET() {
 `;
 
   try {
-    const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
+    const published = await getCachedPublishedArticles();
 
-    const allArticles = articlesSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((a: any) => a.status === 'Published')
+    const allArticles = [...published]
       .sort((a: any, b: any) => {
         const dateA = new Date(a.createdAt || a.updatedAt || 0).getTime();
         const dateB = new Date(b.createdAt || b.updatedAt || 0).getTime();

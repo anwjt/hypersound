@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import styles from './PlatformLinks.module.css';
 
 interface PlatformLink {
@@ -9,10 +9,15 @@ interface PlatformLink {
 }
 
 export default function PlatformLinks({ links }: { links?: PlatformLink[] }) {
+  const [failedIcons, setFailedIcons] = useState<Record<number, boolean>>({});
+
   if (!links || links.length === 0) return null;
 
-  // Filter out empty URLs
-  const activeLinks = links.filter(link => link.url && link.url.trim() !== '');
+  // Allow only valid http(s) URLs to avoid unsafe schemes
+  const activeLinks = links.filter((link) => {
+    const raw = link.url?.trim();
+    return Boolean(raw && /^https?:\/\//i.test(raw));
+  });
 
   if (activeLinks.length === 0) return null;
 
@@ -40,24 +45,26 @@ export default function PlatformLinks({ links }: { links?: PlatformLink[] }) {
     <div className={styles.platformContainer}>
       {activeLinks.map((link, i) => (
         <a 
-          key={i} 
+          key={`${link.platform}-${i}`} 
           href={link.url} 
           target="_blank" 
           rel="noopener noreferrer" 
           className={styles.platformLink}
           title={link.platform}
         >
-          <img 
-            src={`https://cdn.simpleicons.org/${getSlug(link.platform)}/white`} 
-            alt={`${link.platform} icon`} 
-            className={styles.platformIcon}
-            loading="lazy"
-            onError={(e) => {
-              // Hide the image if simple-icons doesn't have it
-              (e.target as HTMLImageElement).style.display = 'none';
-              // Could fallback to text, but usually missing icon means typo or unsupported
-            }}
-          />
+          {failedIcons[i] ? (
+            <span style={{ fontSize: '0.68rem', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              {link.platform}
+            </span>
+          ) : (
+            <img 
+              src={`https://cdn.simpleicons.org/${getSlug(link.platform)}/white`} 
+              alt={`${link.platform} icon`} 
+              className={styles.platformIcon}
+              loading="lazy"
+              onError={() => setFailedIcons((prev) => ({ ...prev, [i]: true }))}
+            />
+          )}
         </a>
       ))}
     </div>
