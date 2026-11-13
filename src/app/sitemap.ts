@@ -4,7 +4,7 @@ import { db } from '@/lib/firebase';
 import { LABEL_ROSTER } from '@/lib/artists';
 import { i18n } from '@/i18n';
 
-export const revalidate = 3600; // Revalidate sitemap every hour
+export const revalidate = 3600;
 
 const BASE_URL = 'https://hypersound.space';
 
@@ -17,12 +17,17 @@ const STATIC_LABELS = [
   'kagi-division',
 ];
 
+function toValidDate(val: unknown, fallback: Date): Date {
+  if (!val) return fallback;
+  const d = new Date(String(val));
+  return Number.isNaN(d.getTime()) ? fallback : d;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locales = i18n.locales;
   const sitemapEntries: MetadataRoute.Sitemap = [];
   const now = new Date();
 
-  // Helper to build alternate languages map
   const buildAlternates = (path: string) => {
     const languages: Record<string, string> = {};
     locales.forEach((loc) => {
@@ -32,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return { languages };
   };
 
-  // 1. Root & Localized Homepages (Priority 1.0)
+  // 1. Localized Homepages (Priority 1.0)
   locales.forEach((loc) => {
     sitemapEntries.push({
       url: `${BASE_URL}/${loc}`,
@@ -43,8 +48,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   });
 
-  // 2. Discover & Submit Pages (Priority 0.8)
+  // 2. Artists Roster Directory & Discover Hub (Priority 0.9 / 0.8)
   locales.forEach((loc) => {
+    sitemapEntries.push({
+      url: `${BASE_URL}/${loc}/artists`,
+      lastModified: now,
+      changeFrequency: 'daily',
+      priority: 0.9,
+      alternates: buildAlternates('/artists'),
+    });
     sitemapEntries.push({
       url: `${BASE_URL}/${loc}/discover`,
       lastModified: now,
@@ -53,30 +65,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       alternates: buildAlternates('/discover'),
     });
     sitemapEntries.push({
-      url: `${BASE_URL}/${loc}/submit`,
+      url: `${BASE_URL}/${loc}/terms`,
       lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-      alternates: buildAlternates('/submit'),
+      changeFrequency: 'monthly',
+      priority: 0.3,
+      alternates: buildAlternates('/terms'),
+    });
+    sitemapEntries.push({
+      url: `${BASE_URL}/${loc}/privacy`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.3,
+      alternates: buildAlternates('/privacy'),
     });
   });
 
   // 3. Label Pages (Priority 0.9)
-  let labelSlugs = new Set<string>(STATIC_LABELS);
+  const labelDates = new Map<string, Date>();
+  STATIC_LABELS.forEach((slug) => labelDates.set(slug, now));
+
   try {
     const labelsSnap = await getDocs(collection(db, 'labels'));
-    labelsSnap.forEach((doc) => {
-      if (doc.id) labelSlugs.add(doc.id);
+    labelsSnap.forEach((docSnap) => {
+      if (docSnap.id) {
+        const data = docSnap.data();
+        labelDates.set(docSnap.id, toValidDate(data.updatedAt, now));
+      }
     });
   } catch (err) {
     console.warn('Sitemap: Failed to query labels from Firestore, using static list', err);
   }
 
-  labelSlugs.forEach((slug) => {
+  labelDates.forEach((modified, slug) => {
     locales.forEach((loc) => {
       sitemapEntries.push({
         url: `${BASE_URL}/${loc}/labels/${slug}`,
-        lastModified: now,
+        lastModified: modified,
         changeFrequency: 'daily',
         priority: 0.9,
         alternates: buildAlternates(`/labels/${slug}`),
@@ -85,23 +109,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   // 4. Artist Pages (Priority 0.9)
-  let artistSlugs = new Set<string>(LABEL_ROSTER.map((a) => a.slug));
+  const artistDates = new Map<string, Date>();
+  LABEL_ROSTER.forEach((a) => artistDates.set(a.slug, now));
+
   try {
     const artistsSnap = await getDocs(collection(db, 'artists'));
-    artistsSnap.forEach((doc) => {
-      const data = doc.data();
-      const slug = data.slug || doc.id;
-      if (slug) artistSlugs.add(slug);
+    artistsSnap.forEach((docSnap) => {
+      const data = docSnap.data();
+      const slug = data.slug || docSnap.id;
+      if (slug) {
+        artistDates.set(slug, toValidDate(data.updatedAt, now));
+      }
     });
   } catch (err) {
     console.warn('Sitemap: Failed to query artists from Firestore, using static roster', err);
   }
 
-  artistSlugs.forEach((slug) => {
+  artistDates.forEach((modified, slug) => {
     locales.forEach((loc) => {
       sitemapEntries.push({
         url: `${BASE_URL}/${loc}/artists/${slug}`,
-        lastModified: now,
+        lastModified: modified,
         changeFrequency: 'daily',
         priority: 0.9,
         alternates: buildAlternates(`/artists/${slug}`),
@@ -112,11 +140,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 5. Discover Articles (Priority 0.7)
   try {
     const articlesSnap = await getDocs(collection(db, 'discovery_articles'));
-    articlesSnap.forEach((doc) => {
-      const data = doc.data();
+    articlesSnap.forEach((docSnap) => {
+      const data = docSnap.data();
       if (data.status === 'Published') {
-        const id = doc.id;
-        const modified = data.updatedAt ? new Date(data.updatedAt) : now;
+        const id = docSnap.id;
+        const modified = toValidDate(data.updatedAt || data.createdAt, now);
         locales.forEach((loc) => {
           sitemapEntries.push({
             url: `${BASE_URL}/${loc}/discover/${id}`,

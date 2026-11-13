@@ -24,7 +24,8 @@ const STATIC_LABELS: SearchItem[] = [
   { id: 'cn', title: 'HypeSound CN Labels', subtitle: 'Eastern Acoustics · Cinematic Strings', type: 'label', url: '/labels/hypersound-cn-labels' },
   { id: 'm3an', title: 'M3AN Division', subtitle: 'Contemporary Thai Pop · Melodic Strings', type: 'label', url: '/labels/m3an-division' },
   { id: 'kagi', title: 'Kagi Division', subtitle: 'Futuristic Electronica · Cybernetic Sound', type: 'label', url: '/labels/kagi-division' },
-  { id: 'submit', title: 'Music Distribution Portal', subtitle: 'Submit demo for worldwide digital distribution', type: 'action', url: '/submit' },
+  { id: 'artists-roster', title: 'All Artists Roster', subtitle: 'Browse the complete Hypersound Music artist directory', type: 'action', url: '/artists' },
+  { id: 'discover', title: 'Discover Music Hub', subtitle: 'Explore genres, editorial stories, and scenes', type: 'action', url: '/discover' },
 ];
 
 export default function SearchModal() {

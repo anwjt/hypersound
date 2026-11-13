@@ -1,0 +1,5 @@
+{
+  "foam.edit.linkReferenceDefinitions": "withExtensions",
+  "foam.openDailyNote.directory": "docs/foam/journal",
+  "editor.wordWrap": "on"
+}

@@ -9,6 +9,7 @@ interface ArtistCardProps {
   style: string
   image?: string | null
   refParam?: string
+  lang?: string
 }
 
 const CATALOG_CODES: Record<string, string> = {
@@ -22,11 +23,12 @@ const CATALOG_CODES: Record<string, string> = {
   'hanna': 'HS-08',
 };
 
-export default function ArtistCard({ slug, name, label, style, image, refParam }: ArtistCardProps) {
+export default function ArtistCard({ slug, name, label, style, image, refParam, lang }: ArtistCardProps) {
   // For Chinese names, use the Chinese character as initial
   const initial = slug === 'yeqinghe' ? '叶' : name.charAt(0).toUpperCase()
   const catCode = CATALOG_CODES[slug] || 'HS-XX'
-  const href = refParam ? `/artists/${slug}?ref=${refParam}` : `/artists/${slug}`;
+  const basePath = lang ? `/${lang}/artists/${slug}` : `/artists/${slug}`
+  const href = refParam ? `${basePath}?ref=${refParam}` : basePath;
 
   return (
     <div className={styles.cardContainer}>

@@ -3,17 +3,16 @@ import { db } from '@/lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { UAParser } from 'ua-parser-js';
 import { z } from 'zod';
+import { isSameOriginRequest } from '@/lib/admin-auth';
 
 const trackPayloadSchema = z.object({
   type: z.enum(['pageview', 'event']).default('pageview'),
   path: z.string().max(250).default('/'),
   referrer: z.string().max(350).optional().default(''),
-  userAgent: z.string().max(400).optional().default(''),
   title: z.string().max(250).optional().default(''),
-  screenWidth: z.number().optional().default(0),
+  screenWidth: z.number().min(0).max(20000).optional().default(0),
   eventName: z.string().max(100).optional(),
   eventDetails: z.record(z.string(), z.any()).optional(),
-  timestamp: z.string().optional(),
 });
 
 function classifyVisitor(uaString: string) {
@@ -23,22 +22,21 @@ function classifyVisitor(uaString: string) {
 
   const lower = uaString.toLowerCase();
 
-  // 1. AI Crawlers (LLMs & Generative AI Search Engines)
   const aiBotMap: Record<string, string> = {
-    'gptbot': 'OpenAI GPTBot',
+    gptbot: 'OpenAI GPTBot',
     'chatgpt-user': 'ChatGPT Web',
     'oai-searchbot': 'OpenAI SearchBot',
-    'claudebot': 'Anthropic ClaudeBot',
+    claudebot: 'Anthropic ClaudeBot',
     'anthropic-ai': 'Anthropic AI',
     'claude-web': 'Claude Web',
-    'perplexitybot': 'Perplexity AI',
+    perplexitybot: 'Perplexity AI',
     'perplexity-web': 'Perplexity Web',
     'applebot-extended': 'Applebot AI',
-    'bytespider': 'ByteDance AI',
+    bytespider: 'ByteDance AI',
     'meta-ai': 'Meta AI',
     'cohere-ai': 'Cohere AI',
-    'omgili': 'Webhose/Omgili',
-    'ccbot': 'Common Crawl Bot',
+    omgili: 'Webhose/Omgili',
+    ccbot: 'Common Crawl Bot',
   };
 
   for (const [pattern, label] of Object.entries(aiBotMap)) {
@@ -47,14 +45,13 @@ function classifyVisitor(uaString: string) {
     }
   }
 
-  // 2. Traditional Search Engine Crawlers
   const searchBotMap: Record<string, string> = {
-    'googlebot': 'Googlebot',
+    googlebot: 'Googlebot',
     'google-extended': 'Google Extended',
-    'bingbot': 'Bingbot',
-    'yandexbot': 'Yandexbot',
-    'baiduspider': 'Baiduspider',
-    'duckduckbot': 'DuckDuckBot',
+    bingbot: 'Bingbot',
+    yandexbot: 'Yandexbot',
+    baiduspider: 'Baiduspider',
+    duckduckbot: 'DuckDuckBot',
   };
 
   for (const [pattern, label] of Object.entries(searchBotMap)) {
@@ -63,7 +60,6 @@ function classifyVisitor(uaString: string) {
     }
   }
 
-  // 3. Human Visitors: Parse with UAParser
   try {
     const parser = new UAParser(uaString);
     const result = parser.getResult();
@@ -85,6 +81,10 @@ function classifyVisitor(uaString: string) {
 
 export async function POST(req: Request) {
   try {
+    if (process.env.NODE_ENV === 'production' && !isSameOriginRequest(req)) {
+      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    }
+
     const rawData = await req.json().catch(() => ({}));
     const parsed = trackPayloadSchema.safeParse(rawData);
 
@@ -92,66 +92,62 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid payload' }, { status: 400 });
     }
 
-    const { type, path, referrer, userAgent, title, screenWidth, eventName, eventDetails } = parsed.data;
+    const { type, path, referrer, title, screenWidth, eventName, eventDetails } = parsed.data;
 
-    // Classify visitor
-    const classification = classifyVisitor(userAgent);
-
-    // Get IP Address
-    const forwardedFor = req.headers.get('x-forwarded-for');
-    const realIp = req.headers.get('x-real-ip');
-    let ip = '';
-    
-    if (forwardedFor) {
-      ip = forwardedFor.split(',')[0].trim();
-    } else if (realIp) {
-      ip = realIp;
+    // Never record admin routes
+    if (
+      !path.startsWith('/') ||
+      path.startsWith('/admin-control') ||
+      path.startsWith('/cms')
+    ) {
+      return NextResponse.json({ success: true, ignored: true });
     }
 
-    // PDPA / GDPR Privacy Compliance: Mask IP
-    const anonymizeIp = (rawIp: string) => {
-      if (!rawIp || rawIp === 'unknown') return 'anonymous';
-      if (rawIp.includes('.')) {
-        const parts = rawIp.split('.');
-        return parts.length === 4 ? `${parts[0]}.${parts[1]}.${parts[2]}.0` : rawIp;
+    // Use real User-Agent header from HTTP request rather than trusting client payload
+    const userAgent = (req.headers.get('user-agent') || '').slice(0, 400);
+    const classification = classifyVisitor(userAgent);
+
+    // Cloudflare-first IP detection
+    const rawIp =
+      req.headers.get('cf-connecting-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+      req.headers.get('x-real-ip') ||
+      '';
+
+    const anonymizeIp = (ip: string) => {
+      if (!ip || ip === 'unknown') return 'anonymous';
+      if (ip.includes('.')) {
+        const parts = ip.split('.');
+        return parts.length === 4 ? `${parts[0]}.${parts[1]}.${parts[2]}.0` : 'anonymous';
       }
-      if (rawIp.includes(':')) {
-        const parts = rawIp.split(':');
+      if (ip.includes(':')) {
+        const parts = ip.split(':');
         return parts.slice(0, 3).join(':') + '::';
       }
       return 'anonymous';
     };
 
-    const maskedIp = anonymizeIp(ip);
+    const maskedIp = anonymizeIp(rawIp);
 
-    // Geolocation lookup (Only for humans or external bots, skip localhost)
-    let geoData = null;
-    if (ip && ip !== '::1' && ip !== '127.0.0.1' && !ip.startsWith('192.168.') && !ip.startsWith('10.')) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1500); // 1.5s timeout
-        
-        const geoRes = await fetch(`https://freeipapi.com/api/json/${encodeURIComponent(ip)}`, {
-          signal: controller.signal,
-          headers: { 'Accept': 'application/json' }
-        });
-        clearTimeout(timeoutId);
-        
-        if (geoRes.ok) {
-          const geoJson = await geoRes.json();
-          geoData = {
-            countryName: geoJson.countryName || '',
-            countryCode: geoJson.countryCode || '',
-            cityName: geoJson.cityName || '',
-            regionName: geoJson.regionName || '',
-          };
-        }
-      } catch (e) {
-        // Non-blocking failover
-      }
-    }
+    // Zero-latency Cloudflare native geolocation (no external blocking HTTP request)
+    const cfInfo = (req as any).cf;
+    const countryCode =
+      cfInfo?.country || req.headers.get('cf-ipcountry') || '';
+    const cityName =
+      cfInfo?.city || req.headers.get('cf-ipcity') || '';
+    const regionName =
+      cfInfo?.region || req.headers.get('cf-region') || '';
 
-    // Save Telemetry Record
+    const geoData =
+      countryCode && countryCode !== 'XX'
+        ? {
+            countryCode,
+            countryName: countryCode,
+            cityName,
+            regionName,
+          }
+        : null;
+
     await addDoc(collection(db, 'page_views'), {
       type,
       path: path.slice(0, 200),
@@ -168,7 +164,7 @@ export async function POST(req: Request) {
       eventName: eventName || null,
       eventDetails: eventDetails || null,
       timestamp: serverTimestamp(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     });
 
     return NextResponse.json({ success: true, visitorType: classification.visitorType });

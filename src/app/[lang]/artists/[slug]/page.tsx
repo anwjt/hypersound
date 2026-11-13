@@ -13,11 +13,11 @@ import KagiPage from '@/components/artists/KagiPage/KagiPage'
 import YeqinghePage from '@/components/artists/YeqinghePage/YeqinghePage'
 import HannaPage from '@/components/artists/HannaPage/HannaPage'
 import DefaultArtistPage from '@/components/artists/DefaultArtistPage/DefaultArtistPage'
-import { LABEL_ROSTER } from '@/lib/artists'
+import { LABEL_ROSTER, getLabelSlug } from '@/lib/artists'
 import { generateAvatar } from '@/lib/utils'
-import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, isPublicImageUrl } from '@/lib/seo'
 import { MusicGroup, FAQPage, WithContext } from 'schema-dts'
 
 export const revalidate = 300 // ISR: Cache artist pages for 5 minutes, auto-revalidate in background
@@ -28,7 +28,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, lang } = await params
   const rosterData = LABEL_ROSTER.find(a => a.slug === slug)
   let name = rosterData?.name ?? slug
-  let label = rosterData?.label ?? 'Hypersound Music'
+  let label = rosterData?.label ?? SITE_NAME
+  let style = rosterData?.style ?? 'Independent Music'
+  let image: string | null = rosterData?.image ?? null
 
   let bioSnippet = '';
 
@@ -37,6 +39,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     if (data) {
       name = data.name || name
       label = data.label || label
+      style = data.style || style
+      image = data.image || image
       const translatedBio = data.translations?.[lang]?.bio || data.translations?.['en']?.bio || data.bio;
       if (translatedBio) {
         // Strip HTML tags and limit length for SEO description
@@ -45,31 +49,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }
   } catch { /* ignore */ }
 
-  const seoDescription = bioSnippet || `Discover ${name} from ${label} on Hypersound Music. Listen to their latest releases.`;
+  const fallbackDescriptions: Record<string, string> = {
+    en: `Explore ${name} (${style}) under ${label} on ${SITE_NAME}. Stream official discography, singles, albums, and platform links.`,
+    th: `สำรวจผลงานเพลงของ ${name} (${style}) ภายใต้ค่าย ${label} ในเครือ ${SITE_NAME} ฟังซิงเกิล อัลบั้ม และลิงก์สตรีมมิงอย่างเป็นทางการ`,
+    zh: `探索 ${SITE_NAME} 旗下厂牌 ${label} 艺人 ${name}（${style}）的官方音乐作品、专辑与流媒体链接。`,
+    ko: `${SITE_NAME} 산하 ${label} 소속 아티스트 ${name}(${style})의 공식 디스코그래피, 싱글 및 스트리밍 링크를 만나보세요.`,
+  };
+
+  const seoDescription = bioSnippet || fallbackDescriptions[lang] || fallbackDescriptions.en;
+  const ogImages = isPublicImageUrl(image)
+    ? [{ url: image, alt: `${name} — ${label}` }]
+    : undefined;
 
   return {
     title: `${name} — ${label}`,
     description: seoDescription,
     openGraph: {
-      title: `${name} — ${label}`,
-      description: `Listen to ${name} on Hypersound Music.`,
-      images: [],
+      title: `${name} — ${label} | ${SITE_NAME}`,
+      description: seoDescription,
+      url: `${SITE_URL}/${lang}/artists/${slug}`,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE_MAP[lang] || 'en_US',
+      type: 'profile',
+      ...(ogImages ? { images: ogImages } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title: `${name} — ${label}`,
-      description: `Listen to ${name} on Hypersound Music.`,
+      description: seoDescription,
+      ...(isPublicImageUrl(image) ? { images: [image] } : {}),
     },
-    alternates: {
-      canonical: `/${lang}/artists/${slug}`,
-      languages: {
-        'en': `/en/artists/${slug}`,
-        'th': `/th/artists/${slug}`,
-        'zh': `/zh/artists/${slug}`,
-        'ko': `/ko/artists/${slug}`,
-        'x-default': `/en/artists/${slug}`,
-      }
-    }
+    alternates: buildLanguageAlternates(`/artists/${slug}`, lang),
   }
 }
 
@@ -157,9 +167,9 @@ export default async function ArtistPage({ params }: PageProps) {
     const albums = ytArtist.albums?.results || []
     const { fetchYTMusicRelease } = await import('@/lib/ytmusic')
 
-    // Enrich albums with track count
+    // Enrich albums with track count (capped to protect Cloudflare Workers subrequest limits)
     const enrichedAlbums = await Promise.all(
-      albums.map(async (album: any) => {
+      albums.slice(0, 8).map(async (album: any) => {
         if (!album.browseId) return { ...album, _category: 'Album' };
         try {
           const releaseInfo = await fetchYTMusicRelease(album.browseId, 'album');
@@ -175,7 +185,8 @@ export default async function ArtistPage({ params }: PageProps) {
     );
 
     const combined = [
-      ...singles.map((s: any) => ({ ...s, _category: 'Single' })),
+      ...songs.slice(0, 12).map((s: any) => ({ ...s, _category: 'Song' })),
+      ...singles.slice(0, 12).map((s: any) => ({ ...s, _category: 'Single' })),
       ...enrichedAlbums
     ]
 
@@ -185,7 +196,7 @@ export default async function ArtistPage({ params }: PageProps) {
       type: track.enrichedCategory || track.type || track._category,
       category: track.enrichedCategory || track._category,
       description: null,
-      releaseDate: track.year ? new Date(track.year, 0, 1) : null,
+      releaseDate: track.year && !Number.isNaN(Number(track.year)) ? new Date(Number(track.year), 0, 1) : null,
       coverArt: track.thumbnails?.length ? track.thumbnails[track.thumbnails.length - 1].url : null,
       videoId: track.videoId || null,
       playlistId: null,
@@ -216,48 +227,90 @@ export default async function ArtistPage({ params }: PageProps) {
     }
   }
 
+  const toValidDate = (val: unknown): Date | null => {
+    if (!val) return null;
+    if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val;
+    if (typeof (val as any)?.toDate === 'function') {
+      const d = (val as any).toDate();
+      return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null;
+    }
+    const d = new Date(String(val));
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
   // Merge manual releases (if any) at the top and deduplicate
   if (artistData.manualReleases && Array.isArray(artistData.manualReleases)) {
     const manualFormatted = artistData.manualReleases.map((mr: any) => ({
-      id: mr.id || Math.random().toString(36),
+      id: mr.id || mr.title || 'manual-release',
       title: mr.title,
       type: mr.category,
       category: mr.category,
-      releaseDate: mr.releaseDate ? new Date(mr.releaseDate) : null,
+      releaseDate: toValidDate(mr.releaseDate),
       coverArt: mr.coverUrl || null,
-      url: mr.url || null, // Will need to handle `url` in ReleaseCard
+      url: mr.url || null,
     }))
     
     const manualIds = new Set(manualFormatted.map((m: any) => m.id));
     releases = [...manualFormatted, ...releases.filter(r => !manualIds.has(r.id))];
   }
 
-  const sameAsLinks = artist.platformLinks?.map((l: any) => l.url).filter(Boolean) || [];
-  const genreArray = artist.style ? artist.style.split(',').map((s: string) => s.trim()) : [];
+  const sameAsLinks = artist.platformLinks?.map((l: any) => l.url).filter((u: string) => isPublicImageUrl(u)) || [];
+  const genreArray = artist.style ? artist.style.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
+  const labelSlug = getLabelSlug(artist.label);
+  const canonicalUrl = `${SITE_URL}/${lang}/artists/${artist.slug}`;
+  const publicArtistImage = isPublicImageUrl(artist.image) ? artist.image : undefined;
 
-  // Generate JSON-LD for Artist
+  const toIsoDate = (val: unknown): string | undefined => {
+    const d = toValidDate(val);
+    return d ? d.toISOString().split('T')[0] : undefined;
+  };
+
+  // Generate Authoritative MusicGroup JSON-LD
   const jsonLd: WithContext<MusicGroup> = {
     '@context': 'https://schema.org',
     '@type': 'MusicGroup',
+    '@id': `${canonicalUrl}#artist`,
     name: artist.name,
-    description: artist.bio || artist.description,
-    image: artist.image,
-    url: `https://hypersound.space/${lang}/artists/${artist.slug}`,
+    description: (artist.bio || artist.description || '').replace(/<[^>]*>?/gm, '').trim(),
+    ...(publicArtistImage ? { image: publicArtistImage } : {}),
+    url: canonicalUrl,
     genre: genreArray,
-    sameAs: sameAsLinks,
+    ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
     memberOf: {
       '@type': 'Organization',
-      name: artist.label
+      name: artist.label,
+      url: `${SITE_URL}/${lang}/labels/${labelSlug}`,
+      parentOrganization: {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+      },
     },
-    album: releases.filter(r => r.category === 'Album').map(a => ({
-      '@type': 'MusicAlbum',
-      name: a.title,
-      image: a.coverArt,
-      datePublished: a.releaseDate ? a.releaseDate.toISOString().split('T')[0] : undefined
-    }))
+    album: releases
+      .filter(r => r.category === 'Album' || r.category === 'EP')
+      .slice(0, 12)
+      .map(a => ({
+        '@type': 'MusicAlbum',
+        name: a.title,
+        ...(isPublicImageUrl(a.coverArt) ? { image: a.coverArt } : {}),
+        ...(toIsoDate(a.releaseDate) ? { datePublished: toIsoDate(a.releaseDate) } : {}),
+      })),
+    track: releases
+      .filter(r => r.category === 'Single' || r.category === 'Song')
+      .slice(0, 12)
+      .map(t => ({
+        '@type': 'MusicRecording',
+        name: t.title,
+        byArtist: {
+          '@type': 'MusicGroup',
+          name: artist.name,
+        },
+        ...(t.url ? { url: t.url } : t.videoId ? { url: `https://music.youtube.com/watch?v=${t.videoId}` } : {}),
+        ...(toIsoDate(t.releaseDate) ? { datePublished: toIsoDate(t.releaseDate) } : {}),
+      })),
   }
 
-  // GAP 6: BreadcrumbList JSON-LD
+  // BreadcrumbList JSON-LD
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -266,50 +319,28 @@ export default async function ArtistPage({ params }: PageProps) {
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: `https://hypersound.space/${lang}`
+        item: `${SITE_URL}/${lang}`
       },
       {
         '@type': 'ListItem',
         position: 2,
-        name: 'Roster',
-        item: `https://hypersound.space/${lang}#artists`
+        name: 'Artists',
+        item: `${SITE_URL}/${lang}/artists`
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: artist.name,
-        item: `https://hypersound.space/${lang}/artists/${artist.slug}`
+        item: canonicalUrl
       }
     ]
   };
 
-  // GAP 8: MusicEvent JSON-LD (Digital Showcase / Upcoming Tour)
-  const eventJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'MusicEvent',
-    name: `${artist.name} — Digital Showcase 2026`,
-    startDate: '2026-11-20T20:00:00+07:00',
-    eventStatus: 'https://schema.org/EventScheduled',
-    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
-    location: {
-      '@type': 'VirtualLocation',
-      url: `https://hypersound.space/${lang}/artists/${artist.slug}`
-    },
-    image: [artist.image],
-    description: `Official digital release showcase by ${artist.name} under ${artist.label}.`,
-    performer: {
-      '@type': 'MusicGroup',
-      name: artist.name
-    },
-    organizer: {
-      '@type': 'Organization',
-      name: 'Hypersound Music',
-      url: 'https://hypersound.space'
-    }
-  };
-
   // Generate FAQ JSON-LD
-  const cleanBio = artist.bio ? artist.bio.replace(/<[^>]*>?/gm, '').substring(0, 200) + '...' : `A talented artist under ${artist.label}.`;
+  const cleanBio = (artist.bio || artist.description || '')
+    .replace(/<[^>]*>?/gm, '')
+    .substring(0, 240)
+    .trim() || `${artist.name} is an official recording artist under ${artist.label} (${SITE_NAME}).`;
   const faqJsonLd: WithContext<FAQPage> = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -327,15 +358,15 @@ export default async function ArtistPage({ params }: PageProps) {
         name: `What genre of music does ${artist.name} make?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: artist.style ? `${artist.name} produces ${artist.style} music.` : `${artist.name} produces various styles of modern music.`
+          text: artist.style ? `${artist.name} produces ${artist.style} music.` : `${artist.name} produces contemporary independent music.`
         }
       },
       {
         '@type': 'Question',
-        name: `What label is ${artist.name} signed to?`,
+        name: `What record label is ${artist.name} signed to?`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `${artist.name} is part of ${artist.label || 'Hypersound Music'}.`
+          text: `${artist.name} is an official artist under ${artist.label || SITE_NAME}, part of the Hypersound Music collective.`
         }
       }
     ]
@@ -373,10 +404,6 @@ export default async function ArtistPage({ params }: PageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
       />
       <script
         type="application/ld+json"

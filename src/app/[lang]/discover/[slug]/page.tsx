@@ -11,12 +11,12 @@ import { doc, getDoc, collection, getDocs } from 'firebase/firestore'
 import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import ShareButtons from '@/components/ShareButtons/ShareButtons'
-import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
 import { autoLinkContent } from '@/lib/autoLinker'
 import { sanitizeHtml } from '@/lib/sanitize'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates } from '@/lib/seo'
 import styles from './discover.module.css'
 
-export const revalidate = 0
+export const revalidate = 300
 
 type PageProps = { params: Promise<{ slug: string, lang: string }> }
 
@@ -25,12 +25,22 @@ function parseSlug(slug: string) {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params
+  const { slug, lang } = await params
   const keywords = parseSlug(slug).join(' ')
-  
+  const description = `Explore ${keywords.toLowerCase()} on ${SITE_NAME}. Discover independent tracks, artist bios, and genre releases.`
+
   return {
-    title: `${keywords} | HyperSound Space`,
-    description: `Explore the best ${keywords.toLowerCase()} on HyperSound Space. Listen, download instrumentals, and discover fresh sounds from our top-tier artists.`,
+    title: `${keywords} | Discover`,
+    description,
+    alternates: buildLanguageAlternates(`/discover/${slug}`, lang),
+    openGraph: {
+      title: `${keywords} | ${SITE_NAME}`,
+      description,
+      url: `${SITE_URL}/${lang}/discover/${slug}`,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE_MAP[lang] || 'en_US',
+      type: 'website',
+    },
   }
 }
 
@@ -178,7 +188,7 @@ export default async function DiscoverPage({ params }: PageProps) {
       />
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-          <Link href="/" className={styles.backLink}>
+          <Link href={`/${lang}`} className={styles.backLink}>
             <ChevronLeft size={20} />
             <span>Back to Home</span>
           </Link>
@@ -265,7 +275,7 @@ export default async function DiscoverPage({ params }: PageProps) {
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {enrichedArtists.map(artist => (
-                    <Link key={artist.slug} href={`/artists/${artist.slug}`} className={styles.compactTrackCard}>
+                    <Link key={artist.slug} href={`/${lang}/artists/${artist.slug}`} className={styles.compactTrackCard}>
                       <div style={{ position: 'relative', width: '48px', height: '48px', flexShrink: 0, borderRadius: '50%', overflow: 'hidden', border: '1px solid var(--border)' }}>
                         <Image src={artist.image!} alt={artist.name} fill style={{ objectFit: 'cover' }} />
                       </div>
@@ -285,7 +295,7 @@ export default async function DiscoverPage({ params }: PageProps) {
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {uniqueTracks.map((track) => (
-                  <Link href={`/artists/${track.artistSlug}`} key={track.id} className={styles.compactTrackCard}>
+                  <Link href={`/${lang}/artists/${track.artistSlug}`} key={track.id} className={styles.compactTrackCard}>
                     <div style={{ position: 'relative', width: '56px', height: '56px', flexShrink: 0, borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--border)' }}>
                       {track.coverArt ? (
                         <Image src={track.coverArt} alt={track.title} fill style={{ objectFit: 'cover' }} />
@@ -309,9 +319,6 @@ export default async function DiscoverPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div style={{ marginTop: '2rem', width: '100%' }}>
-          <DistributionCTA keyword={keywords.join(' ')} />
-        </div>
       </main>
     </div>
   )

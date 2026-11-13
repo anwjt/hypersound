@@ -1,50 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag, revalidatePath } from 'next/cache';
-
-export async function GET(req: NextRequest) {
-  const url = new URL(req.url);
-  const tag = url.searchParams.get('tag');
-  const path = url.searchParams.get('path');
-  const secret = url.searchParams.get('secret');
-
-  return handleRevalidate({ tag, path, secret });
-}
+import { verifyAdminRequest } from '@/lib/admin-auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    return handleRevalidate(body);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Invalid JSON body' }, { status: 400 });
-  }
-}
+    const expectedSecret = process.env.REVALIDATION_SECRET;
+    const { authorized } = await verifyAdminRequest(req, expectedSecret);
 
-async function handleRevalidate({ tag, path, secret }: { tag?: string | null; path?: string | null; secret?: string | null }) {
-  try {
-    const expectedSecret = process.env.REVALIDATION_SECRET || 'hyper-revalidate-token-2026';
-    
-    // Allow internal/public tags ('artists', 'settings', 'labels', 'releases') without secret to support CMS client revalidations
-    const publicTags = ['artists', 'settings', 'labels', 'releases'];
-    const isPublicTag = tag && publicTags.includes(tag);
-
-    if (!isPublicTag && secret !== expectedSecret && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ message: 'Invalid revalidation secret' }, { status: 401 });
+    if (!authorized) {
+      return NextResponse.json({ message: 'Unauthorized revalidation request' }, { status: 401 });
     }
 
-    const revalidatedItems: any = {};
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 });
+    }
 
-    if (tag) {
-      (revalidateTag as any)(tag);
+    const { tag, path } = body as { tag?: string | null; path?: string | null };
+    const revalidatedItems: Record<string, string> = {};
+
+    if (tag && typeof tag === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(tag)) {
+      (revalidateTag as any)(tag, 'max');
       revalidatedItems.tag = tag;
     }
 
-    if (path) {
+    if (path && typeof path === 'string' && path.startsWith('/') && path.length <= 200) {
       (revalidatePath as any)(path);
       revalidatedItems.path = path;
     }
 
-    if (!tag && !path) {
-      return NextResponse.json({ message: 'Tag or path parameter is required' }, { status: 400 });
+    if (!revalidatedItems.tag && !revalidatedItems.path) {
+      return NextResponse.json({ message: 'Valid tag or path parameter is required' }, { status: 400 });
     }
 
     return NextResponse.json({ revalidated: true, ...revalidatedItems, now: Date.now() });

@@ -1,4 +1,5 @@
 import styles from '@/styles/home.module.css'
+import Reveal from '@/components/ui/Reveal'
 import ArtistGrid from '@/components/ArtistGrid/ArtistGrid'
 import ArtistGridSkeleton from '@/components/ArtistGrid/ArtistGridSkeleton'
 import { Suspense } from 'react'
@@ -9,7 +10,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import SearchModal from '@/components/SearchModal/SearchModal'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
-import DistributionCTA from '@/components/DistributionCTA/DistributionCTA'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, getLocalizedHomeSeo } from '@/lib/seo'
 import { Organization, WithContext } from 'schema-dts'
 
 const MARQUEE_ITEMS = [
@@ -29,17 +30,19 @@ type PageProps = { params: Promise<{ lang: Locale }> }
 
 export async function generateMetadata({ params }: PageProps) {
   const { lang } = await params;
+  const seo = getLocalizedHomeSeo(lang);
   return {
-    alternates: {
-      canonical: `/${lang}`,
-      languages: {
-        'en': '/en',
-        'th': '/th',
-        'zh': '/zh',
-        'ko': '/ko',
-        'x-default': '/en',
-      }
-    }
+    title: seo.title,
+    description: seo.description,
+    alternates: buildLanguageAlternates('', lang),
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      url: `${SITE_URL}/${lang}`,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE_MAP[lang] || 'en_US',
+      type: 'website',
+    },
   }
 }
 
@@ -141,9 +144,9 @@ export default async function HomePage({ params }: PageProps) {
       {
         '@type': 'SiteNavigationElement',
         position: 3,
-        name: 'Music Distribution',
-        description: 'Submit your demo and tracks for global distribution',
-        url: `https://${siteSettings.domain}/${lang}/submit`
+        name: 'Official Artist Roster',
+        description: 'Explore all signed artists and discographies across Hypersound Music',
+        url: `https://${siteSettings.domain}/${lang}/artists`
       },
       {
         '@type': 'SiteNavigationElement',
@@ -204,25 +207,27 @@ export default async function HomePage({ params }: PageProps) {
         
         {/* About Section */}
         <section className={styles.aboutSection}>
-          <div className={styles.aboutContent}>
-            <div className={styles.heroPretitle}>
-              <span className={styles.heroPretag}>INDEPENDENT RECORD COLLECTIVE</span>
-              <span className={styles.heroDivisionCount}>06 ACTIVE DIVISIONS</span>
-            </div>
+            <Reveal direction="up" delay={0.2}>
+              <div className={styles.aboutContent}>
+                <div className={styles.heroPretitle}>
+                  <span className={styles.heroPretag}>INDEPENDENT RECORD COLLECTIVE</span>
+                  <span className={styles.heroDivisionCount}>06 ACTIVE DIVISIONS</span>
+                </div>
 
-            <div className={styles.bigLabelText}>
-              <div className={styles.bigLabelTextTop}>HYPERSOUND</div>
-              <div className={styles.bigLabelTextBottomWrap}>
-                <div className={styles.bigLabelTextBottom}>LABELS</div>
-                <div className={styles.bigLabelTextBottomFilled}>LABELS</div>
+                <div className={styles.bigLabelText}>
+                  <div className={styles.bigLabelTextTop}>HYPERSOUND</div>
+                  <div className={styles.bigLabelTextBottomWrap}>
+                    <div className={styles.bigLabelTextBottom}>LABELS</div>
+                    <div className={styles.bigLabelTextBottomFilled}>LABELS</div>
+                  </div>
+                </div>
+
+                <h2 className={styles.aboutTitle}>{hpSettings.heroTitle}</h2>
+                <p className={styles.aboutText}>
+                  {hpSettings.heroSubtitle}
+                </p>
               </div>
-            </div>
-
-            <h2 className={styles.aboutTitle}>{hpSettings.heroTitle}</h2>
-            <p className={styles.aboutText}>
-              {hpSettings.heroSubtitle}
-            </p>
-          </div>
+            </Reveal>
           
           <div className={styles.scrollIndicator}>
             <span className={styles.scrollText}>{dict.home.scrollToExplore}</span>
@@ -230,84 +235,86 @@ export default async function HomePage({ params }: PageProps) {
           </div>
         </section>
 
-        <section className={styles.artistSection}>
+        <section className={styles.artistSection} id="artists">
           <div className={styles.sectionMeta}>
             <span className={styles.sectionLabel}>{dict.home.roster}</span>
-            <span className={styles.sectionCount}>07 {dict.home.artists}</span>
+            <Link href={`/${lang}/artists`} className={styles.sectionCount} style={{ textDecoration: 'none', color: 'inherit' }}>
+              08 {dict.home.artists} →
+            </Link>
           </div>
 
-          <div className={styles.grid}>
-            <Suspense fallback={<ArtistGridSkeleton />}>
-              <ArtistGrid />
-            </Suspense>
-          </div>
+          <Reveal direction="up" delay={0.1}>
+            <div className={styles.grid}>
+              <Suspense fallback={<ArtistGridSkeleton />}>
+                <ArtistGrid lang={lang} />
+              </Suspense>
+            </div>
+          </Reveal>
         </section>
 
         {/* Labels Divisions Showcase */}
-        <section className={styles.labelsSection}>
+        <section className={styles.labelsSection} id="labels">
           <div className={styles.sectionMeta}>
             <span className={styles.sectionLabel}>{dict.home.recordLabels}</span>
             <span className={styles.sectionCount}>06 {dict.home.divisions}</span>
           </div>
-          <div className={styles.divisionGrid}>
-            <Link href="/labels/asap-label?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-01</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>ASAP LABEL</h3>
-              <p className={styles.divisionSub}>K-Pop · Vocal Textures · Modern Beats</p>
-            </Link>
+          <Reveal direction="up" delay={0.1}>
+            <div className={styles.divisionGrid}>
+              <Link href={`/${lang}/labels/asap-label?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-01</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>ASAP LABEL</h3>
+                <p className={styles.divisionSub}>K-Pop · Vocal Textures · Modern Beats</p>
+              </Link>
 
-            <Link href="/labels/drxamcore-lab?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-02</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>DRXAMCORE LAB</h3>
-              <p className={styles.divisionSub}>Underground Phonk · Drift · Jersey Club</p>
-            </Link>
+              <Link href={`/${lang}/labels/drxamcore-lab?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-02</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>DRXAMCORE LAB</h3>
+                <p className={styles.divisionSub}>Underground Phonk · Drift · Jersey Club</p>
+              </Link>
 
-            <Link href="/labels/unseen-records?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-03</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>UN:SEEN RECORDS</h3>
-              <p className={styles.divisionSub}>Anonymity · Experimental Electronic</p>
-            </Link>
+              <Link href={`/${lang}/labels/unseen-records?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-03</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>UN:SEEN RECORDS</h3>
+                <p className={styles.divisionSub}>Anonymity · Experimental Electronic</p>
+              </Link>
 
-            <Link href="/labels/hypersound-cn-labels?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-04</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>HypeSound CN</h3>
-              <p className={styles.divisionSub}>Eastern Acoustics · Strings · Fusion</p>
-            </Link>
+              <Link href={`/${lang}/labels/hypersound-cn-labels?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-04</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>HypeSound CN</h3>
+                <p className={styles.divisionSub}>Eastern Acoustics · Strings · Fusion</p>
+              </Link>
 
-            <Link href="/labels/m3an-division?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-05</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>M3AN Division</h3>
-              <p className={styles.divisionSub}>Contemporary Thai Pop · Melodic Strings</p>
-            </Link>
+              <Link href={`/${lang}/labels/m3an-division?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-05</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>M3AN Division</h3>
+                <p className={styles.divisionSub}>Contemporary Thai Pop · Melodic Strings</p>
+              </Link>
 
-            <Link href="/labels/kagi-division?ref=home_labels" className={styles.divisionCard}>
-              <div className={styles.divisionHeader}>
-                <span className={styles.divisionIndex}>DIV-06</span>
-                <span className={styles.divisionArrow}>↗</span>
-              </div>
-              <h3 className={styles.divisionTitle}>Kagi Division</h3>
-              <p className={styles.divisionSub}>Futuristic Electronica · Cybernetic Sound</p>
-            </Link>
-          </div>
-        </section>
-
-        <section style={{ marginTop: '4rem', marginBottom: '2rem' }}>
-          <DistributionCTA keyword="music" />
+              <Link href={`/${lang}/labels/kagi-division?ref=home_labels`} className={styles.divisionCard}>
+                <div className={styles.divisionHeader}>
+                  <span className={styles.divisionIndex}>DIV-06</span>
+                  <span className={styles.divisionArrow}>↗</span>
+                </div>
+                <h3 className={styles.divisionTitle}>Kagi Division</h3>
+                <p className={styles.divisionSub}>Futuristic Electronica · Cybernetic Sound</p>
+              </Link>
+            </div>
+          </Reveal>
         </section>
 
       </main>
@@ -318,14 +325,17 @@ export default async function HomePage({ params }: PageProps) {
           © {new Date().getFullYear()} {siteSettings.copyright}
         </span>
         <span className={styles.footerRight}>
-          {siteSettings.footerLinks.map((link: any, i: number) => (
-            <span key={i}>
-              <Link href={`${link.url}?ref=footer`}>{link.label}</Link>
-              {i < siteSettings.footerLinks.length - 1 ? ' · ' : ' · '}
-            </span>
-          ))}
+          {siteSettings.footerLinks.map((link: any, i: number) => {
+            const href = link.url?.startsWith('/labels') ? `/${lang}${link.url}` : link.url;
+            return (
+              <span key={i}>
+                <Link href={`${href}?ref=footer`}>{link.label}</Link>
+                {i < siteSettings.footerLinks.length - 1 ? ' · ' : ' · '}
+              </span>
+            );
+          })}
           <span>
-            <Link href="/terms?ref=footer">Terms</Link> · <Link href="/privacy?ref=footer">Privacy</Link>
+            <Link href={`/${lang}/terms?ref=footer`}>Terms</Link> · <Link href={`/${lang}/privacy?ref=footer`}>Privacy</Link>
           </span>
         </span>
       </footer>

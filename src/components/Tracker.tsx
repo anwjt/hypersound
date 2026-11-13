@@ -43,8 +43,8 @@ export default function Tracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Only track if not in CMS
-    if (pathname && !pathname.startsWith('/cms')) {
+    // Only track if not in Admin Control
+    if (pathname && !pathname.startsWith('/admin-control') && !pathname.startsWith('/cms')) {
       const timer = setTimeout(() => {
         sendTelemetry({
           type: 'pageview',

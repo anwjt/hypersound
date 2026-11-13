@@ -7,4 +7,7 @@ const dictionaries = {
   ko: () => import('./ko.json').then((module) => module.default),
 };
 
-export const getDictionary = async (locale: Locale) => dictionaries[locale]();
+export const getDictionary = async (locale?: string | null) => {
+  const safeLocale = (locale && locale in dictionaries) ? (locale as keyof typeof dictionaries) : 'en';
+  return dictionaries[safeLocale]();
+};

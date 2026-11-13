@@ -32,7 +32,7 @@ const YTMUSIC_HEADERS: Record<string, string> = {
 const YTMUSIC_MAPPING: Record<string, string> = {
   'mochix': 'UC-82Jwif9buCcOndomd0FxA',
   'nevermore': 'OLAK5uy_nPgClQe-rOySQt2lEbR6B-uhTAeOediGE',
-  'rezzomcwizzard': 'UCfvYwI_kPeq3pUN6voPx8ZA',
+  'rezzomcwizzart': 'UCfvYwI_kPeq3pUN6voPx8ZA',
   'kagi': 'OLAK5uy_mxU6U6Ppfm8qrkfCYSjAEsqWGwAUjZAO8',
   'hanna': 'UCODdNGHCIvHpLB8M8VNJiDA',
 }
@@ -63,14 +63,19 @@ export interface YTArtist {
   }
 }
 
-async function ytPost(endpoint: string, body: object): Promise<any> {
+async function ytPost(endpoint: string, body: object, bypassCache = false): Promise<any> {
   const url = `${YTMUSIC_BASE}/${endpoint}?prettyPrint=false`
-  const res = await fetch(url, {
+  const fetchOptions: RequestInit & { next?: { revalidate: number } } = {
     method: 'POST',
     headers: YTMUSIC_HEADERS,
     body: JSON.stringify({ ...body, context: YTMUSIC_CONTEXT }),
-    cache: 'no-store',
-  })
+  }
+  if (bypassCache) {
+    fetchOptions.cache = 'no-store'
+  } else {
+    fetchOptions.next = { revalidate: 3600 }
+  }
+  const res = await fetch(url, fetchOptions)
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     throw new Error(`YTMusic API error: ${res.status} - ${text.slice(0, 200)}`)

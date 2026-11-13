@@ -65,7 +65,7 @@ export default async function DiscoverIndexPage({ params }: { params: Promise<{ 
     <div className={styles.page}>
       <header className={styles.header}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
-          <Link href="/" className={styles.backLink}>
+          <Link href={`/${lang}`} className={styles.backLink}>
             <ChevronLeft size={20} />
             <span>Back to Home</span>
           </Link>

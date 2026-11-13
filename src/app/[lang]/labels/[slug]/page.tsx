@@ -12,6 +12,7 @@ import { generateAvatar } from '@/lib/utils'
 import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { getDictionary } from '@/dictionaries/getDictionary'
 import type { Locale } from '@/i18n'
+import { SITE_URL, SITE_NAME, OG_LOCALE_MAP, buildLanguageAlternates, isPublicImageUrl } from '@/lib/seo'
 
 const mrDoulaise = Monsieur_La_Doulaise({ weight: '400', subsets: ['latin'] })
 
@@ -81,27 +82,22 @@ export async function generateMetadata({ params }: PageProps) {
   const cleanDesc = desc.replace(/<[^>]*>?/gm, '').substring(0, 155).trim();
 
   return {
-    title: `${name} | Hypersound Music`,
+    title: `${name} | ${SITE_NAME}`,
     description: cleanDesc,
     openGraph: {
-      title: `${name} | Hypersound Music`,
+      title: `${name} | ${SITE_NAME}`,
       description: cleanDesc,
+      url: `${SITE_URL}/${lang}/labels/${slug}`,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE_MAP[lang] || 'en_US',
+      type: 'website',
     },
     twitter: {
-      card: 'summary',
-      title: `${name} | Hypersound Music`,
+      card: 'summary_large_image',
+      title: `${name} | ${SITE_NAME}`,
       description: cleanDesc,
     },
-    alternates: {
-      canonical: `/${lang}/labels/${slug}`,
-      languages: {
-        'en': `/en/labels/${slug}`,
-        'th': `/th/labels/${slug}`,
-        'zh': `/zh/labels/${slug}`,
-        'ko': `/ko/labels/${slug}`,
-        'x-default': `/en/labels/${slug}`,
-      }
-    }
+    alternates: buildLanguageAlternates(`/labels/${slug}`, lang),
   }
 }
 
@@ -212,17 +208,42 @@ export default async function LabelPage({ params }: PageProps) {
     })
   )
 
-  // Generate JSON-LD for Label/Organization
+  // Generate JSON-LD for Label/Organization & Roster ItemList
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: labelData.name,
-    description: labelData.desc,
-    url: `https://hypersound.space/${lang}/labels/${slug}`,
-    parentOrganization: {
-      '@type': 'Organization',
-      name: 'Hypersound Music'
-    }
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/${lang}/labels/${slug}#label`,
+        name: labelData.name,
+        description: labelData.desc,
+        url: `${SITE_URL}/${lang}/labels/${slug}`,
+        parentOrganization: {
+          '@type': 'Organization',
+          '@id': `${SITE_URL}/#organization`,
+          name: SITE_NAME,
+        },
+        member: artistsWithImages.map((artist) => ({
+          '@type': 'MusicGroup',
+          '@id': `${SITE_URL}/${lang}/artists/${artist.slug}#artist`,
+          name: artist.name,
+          url: `${SITE_URL}/${lang}/artists/${artist.slug}`,
+          genre: artist.style,
+          ...(isPublicImageUrl(artist.image as string) ? { image: artist.image } : {}),
+        })),
+      },
+      {
+        '@type': 'ItemList',
+        name: `${labelData.name} Roster`,
+        numberOfItems: artistsWithImages.length,
+        itemListElement: artistsWithImages.map((artist, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: `${SITE_URL}/${lang}/artists/${artist.slug}`,
+          name: artist.name,
+        })),
+      },
+    ],
   }
 
   // GAP 6: BreadcrumbList JSON-LD
@@ -262,7 +283,7 @@ export default async function LabelPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <header className={styles.header}>
-        <Link href="/" className={styles.backLink}>
+        <Link href={`/${lang}`} className={styles.backLink}>
           <ChevronLeft size={20} />
           <span>{dict.nav.backToHome}</span>
         </Link>
@@ -326,6 +347,8 @@ export default async function LabelPage({ params }: PageProps) {
                 label={artist.label}
                 style={artist.style}
                 image={artist.image as string | null}
+                lang={lang}
+                refParam="label_roster"
               />
             ))}
           </div>
